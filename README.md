@@ -1,0 +1,60 @@
+# embmodbus
+
+A portable, non-blocking Modbus server library for embedded systems, written in C11.
+
+## Project status
+
+Early design stage. This repository currently contains documentation only. No implementation, public API, protocol conformance, or hardware validation is available yet.
+
+## Design goals
+
+- Support bare-metal microcontrollers and RTOS-based systems.
+- Keep the protocol core independent of hardware, HAL, operating systems, and networking stacks.
+- Use caller-owned memory and explicit per-instance contexts, without dynamic allocation or mutable global state in the core.
+- Provide bounded, non-blocking runtime operations with predictable RAM and stack usage.
+- Handle transport backpressure, buffer ownership, session recovery, and write side effects explicitly.
+- Keep application-specific register maps, access control, and hardware logic outside the protocol core.
+
+## Planned protocol support
+
+| Transport | Framing |
+| --- | --- |
+| RS-485 half-duplex | Modbus RTU |
+| Ethernet / Wi-Fi | Modbus TCP (MBAP) |
+| USB CDC ACM | MBAP over a byte stream, without TCP/IP |
+
+The initial hardware validation target is the STM32G0B1CBT6 using RS-485. The library architecture is not restricted to STM32 or RS-485.
+
+Initial server function codes:
+
+| Decimal | Hex | Function |
+| --- | --- | --- |
+| 3 | `0x03` | Read Holding Registers |
+| 4 | `0x04` | Read Input Registers |
+| 6 | `0x06` | Write Single Register |
+| 16 | `0x10` | Write Multiple Registers |
+
+Client functionality is outside the initial scope.
+
+## Planned architecture
+
+- **Modbus core:** PDU validation, function dispatch, response and exception generation.
+- **RTU framer:** addressing, CRC, frame boundaries, and timing.
+- **MBAP framer:** header validation, stream parsing, and transaction identifiers.
+- **Transport adapters:** non-blocking I/O, buffer ownership, backpressure, and transport lifecycle.
+- **Data model interface:** application-defined register access, consistent reads, and full write validation before commit.
+
+Public API and memory and execution contracts will be reviewed before implementation.
+
+## Validation plan
+
+Host builds with GCC and Clang, unit and integration tests, sanitizers, fuzzing, protocol interoperability checks, and hardware validation on the initial target. Embedded resource usage and timing will be measured rather than assumed.
+
+## References
+
+- [Official Modbus specifications](https://www.modbus.org/modbus-specifications): Application Protocol V1.1b3, Serial Line Guide V1.02, and TCP/IP Messaging Guide V1.0b.
+- [STM32G0x1 documentation](https://www.st.com/en/microcontrollers-microprocessors/stm32g0x1/documentation.html): reference manual, device datasheet, and errata.
+
+## License
+
+Not yet selected.
