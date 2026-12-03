@@ -1,5 +1,5 @@
 /** @file embmodbus.h
- * @brief Proposed portable C11 server interface, Phase 1 review only.
+ * @brief Portable C11 Modbus server interface.
  * All operations run in the serialized instance owner context, never in an ISR.
  * No operation waits for I/O, time, a lock, or buffer capacity.
  */
@@ -12,11 +12,23 @@
 #include <stdint.h>
 #include <limits.h>
 
+/** @brief Maximum PDU size in bytes.
+ */
 #define EMBMODBUS_PDU_MAX       253u
+/** @brief Maximum RTU ADU size in bytes.
+ */
 #define EMBMODBUS_RTU_ADU_MAX   256u
+/** @brief Maximum MBAP ADU size in bytes.
+ */
 #define EMBMODBUS_MBAP_ADU_MAX  260u
+/** @brief Default Modbus TCP port number.
+ */
 #define EMBMODBUS_TCP_PORT      502u
+/** @brief Maximum FC03/FC04 register quantity.
+ */
 #define EMBMODBUS_READ_MAX      125u
+/** @brief Maximum FC16 register quantity.
+ */
 #define EMBMODBUS_WRITE_MAX     123u
 
 _Static_assert(CHAR_BIT == 8, "8-bit bytes required");
@@ -123,16 +135,30 @@ typedef struct {
 } embmodbus_diag_t;
 
 /** @brief Read one coherent block; initialize all quantity elements on success.
- * Core clears output register bytes before the callback to prevent stale-data leaks. */
+ * Core clears output register bytes before the callback to prevent stale-data leaks.
+ * @param[in] user Application context.
+ * @param[in] request Validated callback-scoped request metadata.
+ * @param[in,out] out Writable register view, valid only during the callback.
+ * @return Application model result.
+ */
 typedef embmodbus_model_result_t (*embmodbus_read_fn)(
     void *user, const embmodbus_request_t *request, embmodbus_regs_out_t *out);
 
-/** @brief Validate the whole block then commit atomically; failure changes nothing. */
+/** @brief Validate the whole block then commit atomically; failure changes nothing.
+ * @param[in] user Application context.
+ * @param[in] request Validated callback-scoped request metadata.
+ * @param[in] in Readable register view, valid only during the callback.
+ * @return Application model result.
+ */
 typedef embmodbus_model_result_t (*embmodbus_write_fn)(
     void *user, const embmodbus_request_t *request, const embmodbus_regs_in_t *in);
 
 /** @brief Return OK with exclusive capacity >= required; WAIT with no reservation;
  * otherwise return SESSION_LOST or TRANSPORT_FAULT. No overlapping RX storage.
+ * @param[in] user Transport context.
+ * @param[in] required Minimum capacity in bytes.
+ * @param[out] tx Exclusive reservation on success.
+ * @return Reservation status.
  */
 typedef embmodbus_status_t (*embmodbus_tx_reserve_fn)(
     void *user, size_t required, embmodbus_tx_t *tx);
@@ -140,11 +166,18 @@ typedef embmodbus_status_t (*embmodbus_tx_reserve_fn)(
 /** @brief Publish once; consumes reservation on every return, including faults.
  * Return OK, SESSION_LOST or TRANSPORT_FAULT, never WAIT. OK means accepted,
  * not physically transmitted. Transport owns payload lifetime after this call.
+ * @param[in] user Transport context.
+ * @param[in] tx Reservation to consume.
+ * @param[in] used Number of initialized ADU bytes to publish.
+ * @return Publish status.
  */
 typedef embmodbus_status_t (*embmodbus_tx_publish_fn)(
     void *user, const embmodbus_tx_t *tx, size_t used);
 
-/** @brief Release an unpublished reservation exactly once, without waiting. */
+/** @brief Release an unpublished reservation exactly once, without waiting.
+ * @param[in] user Transport context.
+ * @param[in] tx Unpublished reservation to release.
+ */
 typedef void (*embmodbus_tx_abort_fn)(void *user, const embmodbus_tx_t *tx);
 
 /** @brief Application callback table, copied during init. */
@@ -202,6 +235,9 @@ typedef struct {
 
 /** @brief API 01: Initialize inactive storage; copy cfg, borrow rx and user contexts.
  * Zero-init not required for fresh storage. RTU starts unsynchronized until GAP_35.
+ * @param[out] ctx Fresh caller-owned instance storage.
+ * @param[in] cfg Configuration copied on successful initialization.
+ * @return Library initialization status.
  */
 embmodbus_status_t embmodbus_init(embmodbus_t *ctx, const embmodbus_config_t *cfg);
 
@@ -213,6 +249,11 @@ embmodbus_status_t embmodbus_init(embmodbus_t *ctx, const embmodbus_config_t *cf
  * Preserve every unconsumed byte, even on OK; consumed is the accepted prefix.
  * WAIT means pending request prevents further input. For a terminal MBAP error
  * discard the session remainder; reset only after fencing old transport state.
+ * @param[in,out] ctx Initialized instance.
+ * @param[in] data Input span, borrowed during the call.
+ * @param[in] length Number of available input bytes.
+ * @param[in] now_us Owner clock in microseconds, modulo 2^32.
+ * @return Status and consumed prefix length in bytes.
  */
 embmodbus_feed_result_t embmodbus_feed(
     embmodbus_t *ctx, const uint8_t *data, size_t length, uint32_t now_us);
@@ -221,6 +262,9 @@ embmodbus_feed_result_t embmodbus_feed(
 /** @brief API 03: Deliver an ordered RTU gap/fault event from owner context.
  * WAIT means event not accepted; do not reorder. RX_FAULT may discard pending
  * uncommitted input and enters resynchronization. GAP_35 establishes idle.
+ * @param[in,out] ctx Initialized RTU instance.
+ * @param[in] event Ordered wire-silence or receive-fault event.
+ * @return Library status; retain an event rejected with WAIT.
  */
 embmodbus_status_t embmodbus_rtu_event(embmodbus_t *ctx, embmodbus_rtu_event_t event);
 #endif
@@ -230,32 +274,55 @@ embmodbus_status_t embmodbus_rtu_event(embmodbus_t *ctx, embmodbus_rtu_event_t e
  * the same call. WAIT has no application side effect; never retry a failed publish.
  * Clock is modulo 2^32 microseconds; time between owner clock observations
  * must be < 2^31 us. OK may mean no pending work.
+ * @param[in,out] ctx Initialized instance.
+ * @param[in] now_us Owner clock in microseconds, modulo 2^32.
+ * @return Library service status.
  */
 embmodbus_status_t embmodbus_service(embmodbus_t *ctx, uint32_t now_us);
 
 /** @brief API 05: Drop parser/pending state, preserve config and diagnostics.
  * Adapter must first fence the old session and its queued/in-flight TX from the
  * new session. No implicit reclaim of transport-owned buffers. RTU resyncs.
+ * @param[in,out] ctx Initialized instance with old transport state fenced.
+ * @return Library reset status.
  */
 embmodbus_status_t embmodbus_reset(embmodbus_t *ctx);
 
-/** @brief API 06: Write host-order value at zero-based index into output view. */
+/** @brief API 06: Write host-order value at zero-based index into output view.
+ * @param[in,out] out Callback-scoped writable register view.
+ * @param[in] index Zero-based register index within the view.
+ * @param[in] value Host-order register value.
+ * @return True on success, false for an invalid view or index.
+ */
 bool embmodbus_regs_set(embmodbus_regs_out_t *out, uint16_t index, uint16_t value);
 
-/** @brief API 07: Read host-order value at zero-based index from input view. */
+/** @brief API 07: Read host-order value at zero-based index from input view.
+ * @param[in] in Callback-scoped readable register view.
+ * @param[in] index Zero-based register index within the view.
+ * @param[out] value Destination for the host-order register value.
+ * @return True on success, false for invalid arguments.
+ */
 bool embmodbus_regs_get(const embmodbus_regs_in_t *in, uint16_t index, uint16_t *value);
 
 #if EMBMODBUS_CFG_ENABLE_RTU
 /** @brief API 08: Calculate RTU gap thresholds from baud and total UART bits.
  * Standard profiles use 11 bits; 10-bit 8N1 is a compatibility option.
  * baud > 19200 uses fixed 750/1750 us. Reject zero/unsupported/overflow inputs.
+ * @param[in] baud UART bit rate in bits per second.
+ * @param[in] bits_per_char Total UART bits per character (10 or 11).
+ * @param[out] out Computed silence thresholds in microseconds.
+ * @return Library timing calculation status.
  */
 embmodbus_status_t embmodbus_rtu_timing(
     uint32_t baud, uint8_t bits_per_char, embmodbus_rtu_timing_t *out);
 #endif
 
 #if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
-/** @brief API 09: Copy diagnostics in owner context; no cross-thread atomicity. */
+/** @brief API 09: Copy diagnostics in owner context; no cross-thread atomicity.
+ * @param[in] ctx Initialized instance.
+ * @param[out] out Caller-owned diagnostic snapshot.
+ * @return Library status.
+ */
 embmodbus_status_t embmodbus_get_diag(const embmodbus_t *ctx, embmodbus_diag_t *out);
 #endif
 
