@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 4 host compiler/configuration matrix. No build artifacts in the source tree.
+# Phase 5 host compiler/configuration matrix. No build artifacts in the source tree.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 base=$(mktemp -d)
@@ -17,7 +17,7 @@ for cc in gcc clang; do
             nofc) flags=(-DEMBMODBUS_ENABLE_FC03=OFF -DEMBMODBUS_ENABLE_FC04=OFF -DEMBMODBUS_ENABLE_FC06=OFF -DEMBMODBUS_ENABLE_FC16=OFF);;
         esac
         b="$base/$cc-$cfg"
-        cmake -S "$root" -B "$b" -DCMAKE_C_COMPILER="$cc" -DEMBMODBUS_SANITIZE=ON -DEMBMODBUS_BUILD_RTU_PORT=ON "${flags[@]}" >/dev/null
+        cmake -S "$root" -B "$b" -DCMAKE_C_COMPILER="$cc" -DEMBMODBUS_SANITIZE=ON -DEMBMODBUS_BUILD_RTU_PORT=ON -DEMBMODBUS_BUILD_TCP_PORT=ON "${flags[@]}" >/dev/null
         cmake --build "$b" >/dev/null
         ctest --test-dir "$b" --output-on-failure
         echo "$cc $cfg PASS"

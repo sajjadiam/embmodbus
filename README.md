@@ -4,7 +4,9 @@ A portable, non-blocking Modbus Client & Server library for embedded systems, wr
 
 ## Project status
 
-Architecture and Server-first public headers approved. Phase 2 implements and host-tests the three CRC backends and register-function PDU core. Phase 3 implements RTU framing and the portable RTU Server lifecycle, with host tests of ordered timing events and transport backpressure. Phase 4A adds an approved optional portable RTU reference adapter with host tests and adapter-only ARM/RISC-V object builds. The actual STM32G0 board driver and physical RS485 validation remain open, as do the MBAP/TCP lifecycle and Client. No complete protocol conformance or physical-layer validation is claimed. See [Phase 0](docs/phase-0-contract.md), [Phase 1](docs/phase-1-contract.md), [Phase 2 results](docs/phase-2-report.md), [Phase 3 results](docs/phase-3-report.md), and [Phase 4A reference port](docs/phase-4-review.md).
+Architecture and Server-first public headers approved. Phase 2 implements and host-tests the three CRC backends and register-function PDU core. Phase 3 implements RTU framing and the portable RTU Server lifecycle, with host tests of ordered timing events and transport backpressure. Phase 4A adds an approved optional portable RTU reference adapter with host tests and adapter-only ARM/RISC-V object builds. Phase 5 adds approved MBAP framing, shared RTU/MBAP server execution and an optional Linux non-blocking TCP reference adapter, tested over real IPv4 loopback sockets. The actual STM32G0 board driver, physical RS485 validation, USB hardware binding, third-party interoperability and Client remain open. No complete protocol conformance or physical-layer validation is claimed. See [Phase 0](docs/phase-0-contract.md), [Phase 1](docs/phase-1-contract.md), [Phase 2 results](docs/phase-2-report.md), [Phase 3 results](docs/phase-3-report.md), [Phase 4A reference port](docs/phase-4-review.md), and [Phase 5 results](docs/phase-5-review.md) ([test log](docs/phase-5-matrix.log)).
+
+Next: Phase 6 — multi-instance, multi-transport and session recovery. Phase 4B hardware validation remains open.
 
 ## Design goals
 

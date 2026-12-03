@@ -1,7 +1,8 @@
 /** @file embmodbus_server.c
- * @brief Serialized server lifecycle and RTU request admission.
+ * @brief Serialized server lifecycle and transport-neutral request admission.
  */
 #include "embmodbus_rtu.h"
+#include "embmodbus_mbap.h"
 
 #if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
 #define COUNT(ctx, field) (++(ctx)->diag.field)
@@ -35,6 +36,22 @@ static embmodbus_rtu_rx_t rtu_view(embmodbus_t *ctx)
 }
 #endif
 
+#if EMBMODBUS_CFG_ENABLE_MBAP
+/* Borrow neutral MBAP assembly state. */
+static embmodbus_mbap_rx_t mbap_view(embmodbus_t *ctx)
+{
+    const embmodbus_mbap_rx_t view = {
+        .state = &ctx->state, .used = &ctx->rx_used, .rx = ctx->cfg.rx,
+        .expected = &ctx->mbap_expected, .started_us = &ctx->mbap_started_us,
+        .timeout_us = ctx->cfg.mbap_timeout_us,
+#if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
+        .diag = &ctx->diag,
+#endif
+    };
+    return view;
+}
+#endif
+
 /* =========================================================================
  * API 01: embmodbus_init
  * ========================================================================= */
@@ -56,7 +73,16 @@ embmodbus_status_t embmodbus_init(embmodbus_t *ctx, const embmodbus_config_t *cf
         return EMBMODBUS_OK;
     }
 #endif
-    /* MBAP lifecycle intentionally deferred until Phase 5. */
+#if EMBMODBUS_CFG_ENABLE_MBAP
+    if (cfg->mode == EMBMODBUS_MBAP && cfg->rx_capacity >= EMBMODBUS_MBAP_ADU_MAX &&
+        cfg->mbap_timeout_us != 0u && cfg->mbap_timeout_us <= (uint32_t)INT32_MAX) {
+        const embmodbus_config_t copy = *cfg;
+        *ctx = (embmodbus_t){0};
+        ctx->cfg = copy;
+        ctx->state = EMBMODBUS_STATE_IDLE;
+        return EMBMODBUS_OK;
+    }
+#endif
     return EMBMODBUS_INVALID_ARGUMENT;
 }
 
@@ -78,6 +104,12 @@ embmodbus_feed_result_t embmodbus_feed(embmodbus_t *ctx, const uint8_t *data,
     if (ctx->cfg.mode == EMBMODBUS_RTU) {
         const embmodbus_rtu_rx_t view = rtu_view(ctx);
         return embmodbus_rtu_feed(&view, data, length);
+    }
+#endif
+#if EMBMODBUS_CFG_ENABLE_MBAP
+    if (ctx->cfg.mode == EMBMODBUS_MBAP) {
+        const embmodbus_mbap_rx_t view = mbap_view(ctx);
+        return embmodbus_mbap_feed(&view, data, length, now_us);
     }
 #endif
     return (embmodbus_feed_result_t){EMBMODBUS_INVALID_STATE, 0u};
@@ -104,11 +136,16 @@ embmodbus_status_t embmodbus_rtu_event(embmodbus_t *ctx, embmodbus_rtu_event_t e
     return embmodbus_rtu_handle_event(&view, event);
 }
 
-/* Retire an admitted frame; its ending silence already established idle. */
+#endif
+
+/* Retire an admitted frame. */
 static void retire(embmodbus_t *ctx)
 {
     ctx->rx_used = 0u;
     ctx->state = EMBMODBUS_STATE_IDLE;
+#if EMBMODBUS_CFG_ENABLE_MBAP
+    ctx->mbap_expected = 0u;
+#endif
 }
 
 /* Latch transport failure without reclaiming published storage. */
@@ -125,7 +162,9 @@ static embmodbus_status_t execute_unicast(embmodbus_t *ctx,
     const embmodbus_pdu_plan_t *plan)
 {
     const embmodbus_transport_t *t = &ctx->cfg.transport;
-    const size_t required = plan->required + 3u;
+    const size_t overhead = plan->request.mode == EMBMODBUS_RTU ? 3u : 7u;
+    const size_t offset = plan->request.mode == EMBMODBUS_RTU ? 1u : 7u;
+    const size_t required = plan->required + overhead;
     embmodbus_tx_t tx = {0};
     embmodbus_status_t status = t->reserve(t->user, required, &tx);
     if (status == EMBMODBUS_WAIT) {
@@ -139,7 +178,7 @@ static embmodbus_status_t execute_unicast(embmodbus_t *ctx,
         t->abort(t->user, &tx);
         return fault(ctx, EMBMODBUS_TRANSPORT_FAULT);
     }
-    embmodbus_pdu_response_t response = {tx.data + 1u, required - 3u, 0u};
+    embmodbus_pdu_response_t response = {tx.data + offset, plan->required, 0u};
     status = embmodbus_pdu_execute(plan, &ctx->cfg.model, &response);
     if (status != EMBMODBUS_OK || response.used < 2u || response.used > plan->required) {
         t->abort(t->user, &tx);
@@ -151,9 +190,19 @@ static embmodbus_status_t execute_unicast(embmodbus_t *ctx,
     if ((response.data[0] & 0x80u) != 0u) {
         COUNT(ctx, exceptions);
     }
-    embmodbus_rtu_seal(tx.data, response.used, plan->request.unit_id);
+#if EMBMODBUS_CFG_ENABLE_RTU
+    if (plan->request.mode == EMBMODBUS_RTU) {
+        embmodbus_rtu_seal(tx.data, response.used, plan->request.unit_id);
+    }
+#endif
+#if EMBMODBUS_CFG_ENABLE_MBAP
+    if (plan->request.mode == EMBMODBUS_MBAP) {
+        embmodbus_mbap_seal(tx.data, response.used, plan->request.transaction_id,
+            plan->request.unit_id);
+    }
+#endif
     retire(ctx);
-    status = t->publish(t->user, &tx, response.used + 3u);
+    status = t->publish(t->user, &tx, response.used + overhead);
     if (status != EMBMODBUS_OK) {
         return fault(ctx, status);
     }
@@ -161,6 +210,7 @@ static embmodbus_status_t execute_unicast(embmodbus_t *ctx,
     return EMBMODBUS_OK;
 }
 
+#if EMBMODBUS_CFG_ENABLE_RTU
 /* Apply server address and broadcast policy above the neutral framer. */
 static embmodbus_status_t service_rtu(embmodbus_t *ctx)
 {
@@ -192,6 +242,24 @@ static embmodbus_status_t service_rtu(embmodbus_t *ctx)
 }
 #endif
 
+#if EMBMODBUS_CFG_ENABLE_MBAP
+/* Direct TCP/USB server accepts and echoes every Unit ID, never broadcasts. */
+static embmodbus_status_t service_mbap(embmodbus_t *ctx)
+{
+    const embmodbus_request_t meta = {.mode = EMBMODBUS_MBAP,
+        .unit_id = ctx->cfg.rx[6], .transaction_id = embmodbus_be16_get(ctx->cfg.rx)};
+    embmodbus_pdu_plan_t plan;
+    const embmodbus_status_t status = embmodbus_pdu_prepare(ctx->cfg.rx + 7u,
+        ctx->rx_used - 7u, &meta, &plan);
+    if (status != EMBMODBUS_OK) {
+        COUNT(ctx, frame_errors);
+        retire(ctx);
+        return status;
+    }
+    return execute_unicast(ctx, &plan);
+}
+#endif
+
 /* =========================================================================
  * API 04: embmodbus_service
  * ========================================================================= */
@@ -202,6 +270,16 @@ embmodbus_status_t embmodbus_service(embmodbus_t *ctx, uint32_t now_us)
     if (status != EMBMODBUS_OK) {
         return status;
     }
+#if EMBMODBUS_CFG_ENABLE_MBAP
+    if (ctx->cfg.mode == EMBMODBUS_MBAP) {
+        const embmodbus_mbap_rx_t view = mbap_view(ctx);
+        const embmodbus_status_t timing = embmodbus_mbap_check_time(&view, now_us);
+        if (timing != EMBMODBUS_OK) {
+            return timing;
+        }
+        return ctx->state == EMBMODBUS_STATE_PENDING ? service_mbap(ctx) : EMBMODBUS_OK;
+    }
+#endif
     if (ctx->state != EMBMODBUS_STATE_PENDING) {
         return EMBMODBUS_OK;
     }
@@ -223,7 +301,11 @@ embmodbus_status_t embmodbus_reset(embmodbus_t *ctx)
         return status;
     }
     ctx->rx_used = 0u;
-    ctx->state = EMBMODBUS_STATE_RTU_DISCARD;
+    ctx->state = ctx->cfg.mode == EMBMODBUS_RTU ? EMBMODBUS_STATE_RTU_DISCARD : EMBMODBUS_STATE_IDLE;
+#if EMBMODBUS_CFG_ENABLE_MBAP
+    ctx->mbap_expected = 0u;
+    ctx->mbap_started_us = 0u;
+#endif
     COUNT(ctx, session_resets);
     return EMBMODBUS_OK;
 }
