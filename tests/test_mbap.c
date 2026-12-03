@@ -1,5 +1,8 @@
 /** @file test_mbap.c @brief Deterministic MBAP server lifecycle tests. */
 #include "embmodbus.h"
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>

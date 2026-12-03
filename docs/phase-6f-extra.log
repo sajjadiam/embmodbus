@@ -1,0 +1,216 @@
+
+===== release-baseline =====
+[  3%] Building C object CMakeFiles/embmodbus_protocol.dir/src/embmodbus_server.c.o
+[  7%] Building C object CMakeFiles/embmodbus_protocol.dir/src/embmodbus_crc.c.o
+[ 11%] Building C object CMakeFiles/embmodbus_protocol.dir/src/embmodbus_pdu.c.o
+[ 15%] Building C object CMakeFiles/embmodbus_protocol.dir/src/embmodbus_rtu.c.o
+[ 19%] Building C object CMakeFiles/embmodbus_protocol.dir/src/embmodbus_mbap.c.o
+[ 23%] Linking C static library libembmodbus_protocol.a
+[ 23%] Built target embmodbus_protocol
+[ 26%] Building C object CMakeFiles/test_rtu.dir/tests/test_rtu.c.o
+[ 30%] Building C object CMakeFiles/test_protocol.dir/tests/test_protocol.c.o
+[ 34%] Building C object CMakeFiles/embmodbus_tcp_port.dir/ports/posix/embmodbus_tcp_port.c.o
+[ 38%] Building C object CMakeFiles/embmodbus_rtu_port.dir/ports/rtu/embmodbus_rtu_port.c.o
+[ 42%] Linking C static library libembmodbus_tcp_port.a
+[ 42%] Built target embmodbus_tcp_port
+[ 46%] Building C object CMakeFiles/test_mbap.dir/tests/test_mbap.c.o
+/tmp/embmodbus-6e/tests/test_mbap.c: In function 'reserve':
+/tmp/embmodbus-6e/tests/test_mbap.c:15:54: error: unused parameter 'required' [-Werror=unused-parameter]
+   15 | static embmodbus_status_t reserve(void *user, size_t required, embmodbus_tx_t *tx)
+      |                                               ~~~~~~~^~~~~~~~
+/tmp/embmodbus-6e/tests/test_mbap.c: In function 'publish':
+/tmp/embmodbus-6e/tests/test_mbap.c:23:69: error: unused parameter 'tx' [-Werror=unused-parameter]
+   23 | static embmodbus_status_t publish(void *user, const embmodbus_tx_t *tx, size_t n)
+      |                                               ~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/embmodbus-6e/tests/test_mbap.c: In function 'read_regs':
+/tmp/embmodbus-6e/tests/test_mbap.c:37:27: error: unused parameter 'out' [-Werror=unused-parameter]
+   37 |     embmodbus_regs_out_t *out)
+      |     ~~~~~~~~~~~~~~~~~~~~~~^~~
+/tmp/embmodbus-6e/tests/test_mbap.c: In function 'write_regs':
+/tmp/embmodbus-6e/tests/test_mbap.c:50:14: error: unused variable 'value' [-Werror=unused-variable]
+   50 |     uint16_t value = 0u;
+      |              ^~~~~
+/tmp/embmodbus-6e/tests/test_mbap.c:45:83: error: unused parameter 'r' [-Werror=unused-parameter]
+   45 | static embmodbus_model_result_t write_regs(void *user, const embmodbus_request_t *r,
+      |                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+/tmp/embmodbus-6e/tests/test_mbap.c:46:32: error: unused parameter 'in' [-Werror=unused-parameter]
+   46 |     const embmodbus_regs_in_t *in)
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/embmodbus-6e/tests/test_mbap.c: In function 'init':
+/tmp/embmodbus-6e/tests/test_mbap.c:58:30: error: unused variable 'cfg' [-Werror=unused-variable]
+   58 |     const embmodbus_config_t cfg = {.mode=EMBMODBUS_MBAP,.rx=f->rx,.rx_capacity=sizeof f->rx,
+      |                              ^~~
+/tmp/embmodbus-6e/tests/test_mbap.c: In function 'expect_write':
+/tmp/embmodbus-6e/tests/test_mbap.c:63:37: error: unused parameter 'f' [-Werror=unused-parameter]
+   63 | static void expect_write(fixture_t *f)
+      |                          ~~~~~~~~~~~^
+/tmp/embmodbus-6e/tests/test_mbap.c: In function 'invalid':
+/tmp/embmodbus-6e/tests/test_mbap.c:110:39: error: unused variable 'r' [-Werror=unused-variable]
+  110 |         const embmodbus_feed_result_t r=embmodbus_feed(&f.server,bad[i],6u,1u);
+      |                                       ^
+/tmp/embmodbus-6e/tests/test_mbap.c:120:35: error: unused variable 'timeout' [-Werror=unused-variable]
+  120 |     const embmodbus_feed_result_t timeout=embmodbus_feed(&f.server,write_req+6u,6u,101u);
+      |                                   ^~~~~~~
+/tmp/embmodbus-6e/tests/test_mbap.c: In function 'limits':
+/tmp/embmodbus-6e/tests/test_mbap.c:132:19: error: unused variable 'read' [-Werror=unused-variable]
+  132 |     const uint8_t read[]={1,2,0,0,0,6,0,3,0,0,0,125};
+      |                   ^~~~
+/tmp/embmodbus-6e/tests/test_mbap.c:130:19: error: unused variable 'ex' [-Werror=unused-variable]
+  130 |     const uint8_t ex[]={0xAB,0xCD,0,0,0,3,0xFF,0xC1,1};
+      |                   ^~
+/tmp/embmodbus-6e/tests/test_mbap.c:127:13: error: unused variable 'max' [-Werror=unused-variable]
+  127 |     uint8_t max[260]={0xAB,0xCD,0,0,0,254,0xFF,0x41};
+      |             ^~~
+/tmp/embmodbus-6e/tests/test_mbap.c: In function 'block_functions':
+/tmp/embmodbus-6e/tests/test_mbap.c:162:19: error: unused variable 'response' [-Werror=unused-variable]
+  162 |     const uint8_t response[]={0,1,0,0,0,5,0xFE,4,2,0x12,0x34};
+      |                   ^~~~~~~~
+/tmp/embmodbus-6e/tests/test_mbap.c:158:19: error: unused variable 'read' [-Werror=unused-variable]
+  158 |     const uint8_t read[]={0x00,0x01,0,0,0,6,0xFE,4,0xFF,0xFF,0,1};
+      |                   ^~~~
+/tmp/embmodbus-6e/tests/test_mbap.c:153:19: error: unused variable 'expected' [-Werror=unused-variable]
+  153 |     const uint8_t expected[]={0xFF,0xFE,0,0,0,6,0xFE,0x10,0xFF,0x85,0,123};
+      |                   ^~~~~~~~
+[ 50%] Linking C static library libembmodbus_rtu_port.a
+cc1: all warnings being treated as errors
+gmake[2]: *** [CMakeFiles/test_mbap.dir/build.make:79: CMakeFiles/test_mbap.dir/tests/test_mbap.c.o] Error 1
+gmake[1]: *** [CMakeFiles/Makefile2:1234: CMakeFiles/test_mbap.dir/all] Error 2
+gmake[1]: *** Waiting for unfinished jobs....
+[ 53%] Linking C executable test_protocol
+[ 57%] Linking C executable test_rtu
+[ 57%] Built target embmodbus_rtu_port
+[ 57%] Built target test_protocol
+[ 57%] Built target test_rtu
+gmake: *** [Makefile:101: all] Error 2
+
+===== release =====
+Internal ctest changing into directory: /tmp/embmodbus-6f-release-gcc
+Test project /tmp/embmodbus-6f-release-gcc
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.04 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.00 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.00 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.00 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.00 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.04 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.00 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.10 sec
+Internal ctest changing into directory: /tmp/embmodbus-6f-release-clang
+Test project /tmp/embmodbus-6f-release-clang
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.03 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.00 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.00 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.00 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.00 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.00 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.10 sec
+
+===== usb-only =====
+Internal ctest changing into directory: /tmp/embmodbus-6f-usb-gcc
+Test project /tmp/embmodbus-6f-usb-gcc
+    Start 1: protocol
+1/4 Test #1: protocol .........................   Passed    0.05 sec
+    Start 2: rtu
+2/4 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: mbap
+3/4 Test #3: mbap .............................   Passed    0.01 sec
+    Start 4: usb_binding_model
+4/4 Test #4: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.09 sec
+gcc mbap-no-tcp-no-rtu PASS
+Internal ctest changing into directory: /tmp/embmodbus-6f-usb-clang
+Test project /tmp/embmodbus-6f-usb-clang
+    Start 1: protocol
+1/4 Test #1: protocol .........................   Passed    0.07 sec
+    Start 2: rtu
+2/4 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: mbap
+3/4 Test #3: mbap .............................   Passed    0.01 sec
+    Start 4: usb_binding_model
+4/4 Test #4: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.10 sec
+clang mbap-no-tcp-no-rtu PASS
+
+===== header-audit =====
+gcc all include/embmodbus.h PASS
+gcc all include/embmodbus_config.h PASS
+gcc all src/embmodbus_internal.h PASS
+gcc all src/embmodbus_mbap.h PASS
+gcc all src/embmodbus_rtu.h PASS
+gcc all ports/rtu/embmodbus_rtu_port.h PASS
+gcc all ports/posix/embmodbus_tcp_port.h PASS
+gcc rtu include/embmodbus.h PASS
+gcc rtu include/embmodbus_config.h PASS
+gcc rtu src/embmodbus_internal.h PASS
+gcc rtu src/embmodbus_mbap.h PASS
+gcc rtu src/embmodbus_rtu.h PASS
+gcc rtu ports/rtu/embmodbus_rtu_port.h PASS
+gcc rtu ports/posix/embmodbus_tcp_port.h PASS
+gcc mbap include/embmodbus.h PASS
+gcc mbap include/embmodbus_config.h PASS
+gcc mbap src/embmodbus_internal.h PASS
+gcc mbap src/embmodbus_mbap.h PASS
+gcc mbap src/embmodbus_rtu.h PASS
+gcc mbap ports/rtu/embmodbus_rtu_port.h PASS
+gcc mbap ports/posix/embmodbus_tcp_port.h PASS
+clang all include/embmodbus.h PASS
+clang all include/embmodbus_config.h PASS
+clang all src/embmodbus_internal.h PASS
+clang all src/embmodbus_mbap.h PASS
+clang all src/embmodbus_rtu.h PASS
+clang all ports/rtu/embmodbus_rtu_port.h PASS
+clang all ports/posix/embmodbus_tcp_port.h PASS
+clang rtu include/embmodbus.h PASS
+clang rtu include/embmodbus_config.h PASS
+clang rtu src/embmodbus_internal.h PASS
+clang rtu src/embmodbus_mbap.h PASS
+clang rtu src/embmodbus_rtu.h PASS
+clang rtu ports/rtu/embmodbus_rtu_port.h PASS
+clang rtu ports/posix/embmodbus_tcp_port.h PASS
+clang mbap include/embmodbus.h PASS
+clang mbap include/embmodbus_config.h PASS
+clang mbap src/embmodbus_internal.h PASS
+clang mbap src/embmodbus_mbap.h PASS
+clang mbap src/embmodbus_rtu.h PASS
+clang mbap ports/rtu/embmodbus_rtu_port.h PASS
+clang mbap ports/posix/embmodbus_tcp_port.h PASS
+
+===== symbol-audit =====
+Release archive audit: gcc
+No defined writable data symbols
+No direct heap allocator imports
+Release archive audit: clang
+No defined writable data symbols
+No direct heap allocator imports
+
+Doxygen executable: not installed

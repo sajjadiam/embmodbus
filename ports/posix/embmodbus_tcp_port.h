@@ -30,7 +30,8 @@ typedef struct {
  */
 embmodbus_status_t embmodbus_tcp_attach(embmodbus_tcp_port_t *port, int fd,
     const embmodbus_config_t *cfg, const embmodbus_tx_t *storage);
-/** @brief At most one recv, one send, and one core service; no waiting.
+/** @brief At most one 64-byte recv OR one 64-byte send, plus at most one core service.
+ * No waiting. Staged input may be consumed without a socket call.
  * On terminal failure closes connection. OK may mean idle or progress.
  * @param[in,out] port Attached connection.
  * @param[in] now_us Owner clock in microseconds, modulo 2^32.
