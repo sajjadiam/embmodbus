@@ -22,6 +22,7 @@ typedef struct {
     unsigned starts;
     unsigned writes;
     unsigned locks;
+    unsigned overflow_after_unlocks;
     bool fail_start;
     bool inject_during_write;
     embmodbus_status_t completion;
@@ -42,6 +43,12 @@ static void unlock(void *user, uintptr_t key)
     fixture_t *f = user;
     assert(key == 17u && f->locks == 1u);
     --f->locks;
+    if (f->overflow_after_unlocks != 0u && --f->overflow_after_unlocks == 0u) {
+        for (size_t i = 0u; i < sizeof f->events / sizeof f->events[0]; ++i) {
+            assert(embmodbus_port_rx_event(&f->port, 0x55u));
+        }
+        assert(!embmodbus_port_rx_event(&f->port, 0x55u));
+    }
 }
 
 /* Mock claim and DMA acceptance; retain the exact borrowed pointer. */
@@ -241,6 +248,64 @@ static void test_invalid_completion(void)
     assert(embmodbus_port_service(&f.port, 2u, 16u) == EMBMODBUS_TRANSPORT_FAULT);
     assert(f.owned == NULL && embmodbus_port_reset(&f.port) == EMBMODBUS_OK);
 }
+/* Reject invalid configuration before touching hardware or caller storage. */
+static void test_port_guards(void)
+{
+    fixture_t f;
+    init(&f);
+    const embmodbus_port_config_t valid = f.port.cfg;
+    embmodbus_port_t fresh = {0};
+    assert(embmodbus_port_init(NULL, &valid) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_port_init(&fresh, NULL) == EMBMODBUS_INVALID_ARGUMENT);
+    for (unsigned i = 0u; i < 13u; ++i) {
+        embmodbus_port_config_t bad = valid;
+        switch (i) {
+        case 0u: bad.rx = NULL; break;
+        case 1u: bad.tx = NULL; break;
+        case 2u: bad.events = NULL; break;
+        case 3u: bad.event_capacity = 0u; break;
+        case 4u: bad.event_capacity = SIZE_MAX / sizeof(uint16_t) + 1u; break;
+        case 5u: bad.rx_capacity = EMBMODBUS_RTU_ADU_MAX - 1u; break;
+        case 6u: bad.tx_capacity = EMBMODBUS_RTU_ADU_MAX - 1u; break;
+        case 7u: bad.unit_id = 0u; break;
+        case 8u: bad.unit_id = 248u; break;
+        case 9u: bad.lock = NULL; break;
+        case 10u: bad.unlock = NULL; break;
+        case 11u: bad.tx_start = NULL; break;
+        default: bad.tx_poll = NULL; break;
+        }
+        assert(embmodbus_port_init(&fresh, &bad) == EMBMODBUS_INVALID_ARGUMENT);
+    }
+    assert(!embmodbus_port_rx_event(NULL, 0u));
+    assert(!embmodbus_port_rx_event(&fresh, 0u));
+    assert(!embmodbus_port_rx_event(&f.port, EMBMODBUS_PORT_RX_FAULT + 1u));
+    assert(embmodbus_port_service(NULL, 0u, 1u) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_port_service(&f.port, 0u, 0u) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_port_service(&fresh, 0u, 1u) == EMBMODBUS_INVALID_STATE);
+    assert(embmodbus_port_reset(NULL) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_port_reset(&fresh) == EMBMODBUS_INVALID_STATE);
+    assert(f.locks == 0u && f.starts == 0u && f.writes == 0u);
+}
+
+/* ISR overflow immediately after the final gap token is popped. */
+static void test_overflow_before_admission(void)
+{
+    fixture_t f;
+    init(&f);
+    queue_write(&f, 1u);
+    /* One initial overflow check, then ten token pops. */
+    f.overflow_after_unlocks = 11u;
+    assert(embmodbus_port_service(&f.port, 0u, 16u) == EMBMODBUS_FRAME_ERROR);
+    assert(f.overflow_after_unlocks == 0u && f.starts == 0u && f.writes == 0u);
+    assert(embmodbus_port_rx_event(&f.port, EMBMODBUS_PORT_GAP35));
+    assert(embmodbus_port_service(&f.port, 1u, 16u) == EMBMODBUS_OK);
+    queue_write(&f, 1u);
+    assert(embmodbus_port_service(&f.port, 2u, 16u) == EMBMODBUS_OK);
+    assert(f.starts == 1u && f.writes == enabled_writes());
+    f.completion = EMBMODBUS_OK;
+    assert(embmodbus_port_service(&f.port, 3u, 16u) == EMBMODBUS_OK);
+}
+
 #endif
 
 int main(void)
@@ -251,6 +316,8 @@ int main(void)
     test_late_activity();
     test_broadcast_and_race();
     test_invalid_completion();
+    test_port_guards();
+    test_overflow_before_admission();
     puts("RTU reference port tests passed");
 #else
     puts("RTU reference port disabled");

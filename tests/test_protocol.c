@@ -263,6 +263,60 @@ static void test_malformed_matrix(void)
     }
 }
 
+/* Exercise argument guards without fabricating a prepared plan or context. */
+static void test_guard_paths(void)
+{
+    const uint8_t read[] = {3u, 0u, 0u, 0u, 1u};
+    const uint8_t write[] = {6u, 0u, 0u, 0x12u, 0x34u};
+    const uint8_t short_multi[] = {0x10u, 0u, 0u, 0u, 2u, 4u, 0u, 1u};
+    const embmodbus_request_t meta = {.mode = EMBMODBUS_MBAP, .unit_id = 1u};
+    const embmodbus_request_t invalid_meta[] = {
+        {.mode = (embmodbus_mode_t)99},
+        {.mode = EMBMODBUS_RTU, .unit_id = 248u},
+        {.mode = EMBMODBUS_RTU, .unit_id = 0u},
+        {.mode = EMBMODBUS_RTU, .unit_id = 1u, .broadcast = true},
+        {.mode = EMBMODBUS_MBAP, .broadcast = true}
+    };
+    embmodbus_pdu_plan_t plan;
+    CHECK(embmodbus_pdu_prepare(read, sizeof read, NULL, &plan) == EMBMODBUS_INVALID_ARGUMENT);
+    CHECK(embmodbus_pdu_prepare(read, sizeof read, &meta, NULL) == EMBMODBUS_INVALID_ARGUMENT);
+    for (size_t i = 0u; i < sizeof invalid_meta / sizeof invalid_meta[0]; ++i) {
+        CHECK(embmodbus_pdu_prepare(read, sizeof read, &invalid_meta[i], &plan) ==
+              EMBMODBUS_INVALID_ARGUMENT);
+    }
+    const embmodbus_model_t no_model = {0};
+    uint8_t buf[8] = {0};
+    embmodbus_pdu_response_t response = {buf, sizeof buf, 0u};
+    CHECK(embmodbus_pdu_prepare(read, sizeof read, &meta, &plan) == EMBMODBUS_OK);
+    CHECK(embmodbus_pdu_execute(NULL, &no_model, &response) == EMBMODBUS_INVALID_ARGUMENT);
+    CHECK(embmodbus_pdu_execute(&plan, NULL, &response) == EMBMODBUS_INVALID_ARGUMENT);
+    CHECK(embmodbus_pdu_execute(&plan, &no_model, NULL) == EMBMODBUS_INVALID_ARGUMENT);
+    embmodbus_pdu_response_t absent = {NULL, sizeof buf, 0u};
+    CHECK(embmodbus_pdu_execute(&plan, &no_model, &absent) == EMBMODBUS_INVALID_ARGUMENT);
+    CHECK(embmodbus_pdu_execute(&plan, &no_model, &response) == EMBMODBUS_OK);
+    CHECK(response.used == 2u && buf[0] == 0x83u &&
+          buf[1] == (EMBMODBUS_CFG_ENABLE_FC03 ? 4u : 1u));
+    CHECK(embmodbus_pdu_prepare(write, sizeof write, &meta, &plan) == EMBMODBUS_OK);
+    CHECK(embmodbus_pdu_execute(&plan, &no_model, &response) == EMBMODBUS_OK);
+    CHECK(response.used == 2u && buf[0] == 0x86u &&
+          buf[1] == (EMBMODBUS_CFG_ENABLE_FC06 ? 4u : 1u));
+    expect_exception(short_multi, sizeof short_multi, EMBMODBUS_CFG_ENABLE_FC16 ? 3u : 1u);
+
+    uint8_t bytes[2] = {0xa5u, 0x5au};
+    uint16_t value = 0x5678u;
+    embmodbus_regs_out_t out = {NULL, 1u};
+    embmodbus_regs_in_t in = {NULL, 1u};
+    CHECK(!embmodbus_regs_set(&out, 0u, 1u));
+    CHECK(!embmodbus_regs_get(&in, 0u, &value));
+    out = (embmodbus_regs_out_t){bytes, EMBMODBUS_READ_MAX + 1u};
+    in = (embmodbus_regs_in_t){bytes, EMBMODBUS_WRITE_MAX + 1u};
+    CHECK(!embmodbus_regs_set(&out, 0u, 1u));
+    CHECK(!embmodbus_regs_get(&in, 0u, &value));
+    in.quantity = 1u;
+    CHECK(!embmodbus_regs_get(&in, 0u, NULL));
+    CHECK(value == 0x5678u && bytes[0] == 0xa5u && bytes[1] == 0x5au);
+}
+
 int main(void)
 {
 #if EMBMODBUS_CFG_ENABLE_RTU
@@ -273,6 +327,7 @@ int main(void)
     test_write(6u, EMBMODBUS_CFG_ENABLE_FC06 != 0);
     test_write(0x10u, EMBMODBUS_CFG_ENABLE_FC16 != 0);
     test_invalid();
+    test_guard_paths();
     test_malformed_matrix();
     puts("Phase 2 protocol tests passed");
     return EXIT_SUCCESS;

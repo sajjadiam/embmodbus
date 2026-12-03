@@ -369,6 +369,59 @@ static void test_other_functions(void)
     assert(f.writes == after_fault && !f.held && f.aborts == 0u);
 }
 
+/* Public API error guards and invalid function on a CRC-valid ADU. */
+static void test_api_guards(void)
+{
+    fixture_t f;
+    setup(&f, 1u);
+    const embmodbus_config_t valid = f.server.cfg;
+    embmodbus_t fresh = {0};
+    assert(embmodbus_init(NULL, &valid) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_init(&fresh, NULL) == EMBMODBUS_INVALID_ARGUMENT);
+    for (unsigned i = 0u; i < 7u; ++i) {
+        embmodbus_config_t bad = valid;
+        switch (i) {
+        case 0u: bad.rx = NULL; break;
+        case 1u: bad.transport.reserve = NULL; break;
+        case 2u: bad.transport.publish = NULL; break;
+        case 3u: bad.transport.abort = NULL; break;
+        case 4u: bad.unit_id = 0u; break;
+        case 5u: bad.unit_id = 248u; break;
+        default: bad.rx_capacity = EMBMODBUS_RTU_ADU_MAX - 1u; break;
+        }
+        assert(embmodbus_init(&fresh, &bad) == EMBMODBUS_INVALID_ARGUMENT);
+    }
+    assert(embmodbus_service(NULL, 0u) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_service(&fresh, 0u) == EMBMODBUS_INVALID_STATE);
+    assert(embmodbus_feed(NULL, NULL, 0u, 0u).status == EMBMODBUS_INVALID_ARGUMENT);
+    const embmodbus_feed_result_t bad_feed = embmodbus_feed(&f.server, NULL, 1u, 0u);
+    assert(bad_feed.status == EMBMODBUS_INVALID_ARGUMENT && bad_feed.consumed == 0u);
+    assert(embmodbus_reset(NULL) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_reset(&fresh) == EMBMODBUS_INVALID_STATE);
+    assert(embmodbus_rtu_event(NULL, EMBMODBUS_RTU_GAP_35) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_rtu_event(&fresh, EMBMODBUS_RTU_GAP_35) == EMBMODBUS_INVALID_STATE);
+    assert(embmodbus_rtu_event(&f.server, (embmodbus_rtu_event_t)99) == EMBMODBUS_INVALID_ARGUMENT);
+#if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
+    embmodbus_diag_t d;
+    assert(embmodbus_get_diag(&f.server, NULL) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_get_diag(NULL, &d) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_get_diag(&fresh, &d) == EMBMODBUS_INVALID_STATE);
+#endif
+    idle(&f);
+    assert(embmodbus_rtu_event(&f.server, EMBMODBUS_RTU_GAP_15) == EMBMODBUS_OK);
+    uint8_t adu[4];
+    const uint8_t invalid_fc[] = {0u, 0x80u};
+    for (size_t i = 0u; i < sizeof invalid_fc; ++i) {
+        const size_t n = frame(adu, 1u, invalid_fc + i, 1u);
+        request(&f, adu, n, 2u);
+        assert(embmodbus_service(&f.server, f.now) == EMBMODBUS_FRAME_ERROR);
+        assert(f.reads == 0u && f.writes == 0u && f.reserves == 0u && f.publishes == 0u);
+    }
+#if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
+    assert(embmodbus_get_diag(&f.server, &d) == EMBMODBUS_OK && d.frame_errors == 2u);
+#endif
+}
+
 #endif
 
 int main(void)
@@ -379,6 +432,7 @@ int main(void)
     test_admission();
     test_max_and_isolation();
     test_other_functions();
+    test_api_guards();
     puts("RTU lifecycle tests passed");
 #else
     puts("RTU disabled: lifecycle tests skipped");

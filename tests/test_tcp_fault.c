@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <stdio.h>
+#include <stdarg.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -42,6 +43,42 @@ typedef struct {
 static io_step_t step;
 static const uint8_t write_request[] = {0, 7, 0, 0, 0, 6, 1, 6, 0, 0, 0x12, 0x34};
 static const uint8_t read_request[] = {0, 8, 0, 0, 0, 6, 0xff, 3, 0, 0, 0, 125};
+
+/* Script attach failures on a real established descriptor. */
+typedef enum { ATTACH_NONE, ATTACH_GETFL, ATTACH_SETFL, ATTACH_LINGER } attach_fault_t;
+static attach_fault_t attach_fault;
+static unsigned attach_fault_hits;
+int __real_fcntl(int fd, int cmd, ...);
+int __real_setsockopt(int fd, int level, int name, const void *value, socklen_t length);
+
+int __wrap_fcntl(int fd, int cmd, ...)
+{
+    if ((cmd == F_GETFL && attach_fault == ATTACH_GETFL) ||
+        (cmd == F_SETFL && attach_fault == ATTACH_SETFL)) {
+        ++attach_fault_hits;
+        errno = EIO;
+        return -1;
+    }
+    if (cmd == F_SETFL) {
+        va_list args;
+        va_start(args, cmd);
+        const int flags = va_arg(args, int);
+        va_end(args);
+        return __real_fcntl(fd, cmd, flags);
+    }
+    assert(cmd == F_GETFL || cmd == F_GETFD);
+    return __real_fcntl(fd, cmd);
+}
+
+int __wrap_setsockopt(int fd, int level, int name, const void *value, socklen_t length)
+{
+    if (attach_fault == ATTACH_LINGER && level == SOL_SOCKET && name == SO_LINGER) {
+        ++attach_fault_hits;
+        errno = EIO;
+        return -1;
+    }
+    return __real_setsockopt(fd, level, name, value, length);
+}
 
 /* Fail on unexpected calls, wrong descriptor or an unbounded syscall size. */
 static void check_io(int fd, size_t n, io_kind_t kind)
@@ -414,6 +451,44 @@ static void session_reuse(void)
     assert(close(a.peer) == 0 && close(b.peer) == 0);
 }
 
+/* Argument failures and syscall failures must retain caller fd ownership. */
+static void test_attach_guards(void)
+{
+    fixture_t f = {0};
+    const int fd = connect_peer(&f);
+    const embmodbus_config_t cfg = {.mode = EMBMODBUS_MBAP, .rx = f.rx,
+        .rx_capacity = sizeof f.rx, .mbap_timeout_us = 100u,
+        .model = {&f, read_regs, write_regs}};
+    const embmodbus_tx_t storage = {f.tx, sizeof f.tx, NULL};
+    assert(embmodbus_tcp_attach(NULL, fd, &cfg, &storage) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_tcp_attach(&f.port, -1, &cfg, &storage) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_tcp_attach(&f.port, fd, NULL, &storage) == EMBMODBUS_INVALID_ARGUMENT);
+    embmodbus_config_t bad = cfg;
+    bad.mode = EMBMODBUS_RTU;
+    assert(embmodbus_tcp_attach(&f.port, fd, &bad, &storage) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_tcp_attach(&f.port, fd, &cfg, NULL) == EMBMODBUS_INVALID_ARGUMENT);
+    const embmodbus_tx_t absent = {NULL, sizeof f.tx, NULL};
+    const embmodbus_tx_t small = {f.tx, sizeof f.tx - 1u, NULL};
+    assert(embmodbus_tcp_attach(&f.port, fd, &cfg, &absent) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_tcp_attach(&f.port, fd, &cfg, &small) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(embmodbus_tcp_service(NULL, 0u) == EMBMODBUS_INVALID_ARGUMENT);
+    embmodbus_tcp_close(NULL);
+    const attach_fault_t faults[] = {ATTACH_GETFL, ATTACH_SETFL, ATTACH_LINGER};
+    for (size_t i = 0u; i < sizeof faults / sizeof faults[0]; ++i) {
+        attach_fault_hits = 0u;
+        attach_fault = faults[i];
+        assert(embmodbus_tcp_attach(&f.port, fd, &cfg, &storage) == EMBMODBUS_TRANSPORT_FAULT);
+        attach_fault = ATTACH_NONE;
+        assert(attach_fault_hits == 1u && fcntl(fd, F_GETFD, 0) >= 0);
+        assert(f.writes == 0u && f.reads == 0u);
+    }
+    attach(&f, fd);
+    const uint8_t bad_header[] = {0u, 1u, 0u, 1u, 0u, 6u};
+    assert(rx(&f, bad_header, sizeof bad_header) == EMBMODBUS_FRAME_ERROR);
+    assert(f.writes == 0u && f.reads == 0u);
+    closed(&f, fd);
+}
+
 int main(void)
 {
     fixture_t f;
@@ -431,6 +506,7 @@ int main(void)
     send_loss(0, true);
     timeout_on_retry();
     session_reuse();
+    test_attach_guards();
     puts("TCP deterministic fault injection PASS");
     return 0;
 }

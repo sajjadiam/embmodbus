@@ -169,11 +169,47 @@ static void block_functions(void)
 #endif
 }
 
+/* Invalid configuration and function bytes with valid MBAP framing. */
+static void test_api_guards(void)
+{
+    fixture_t f;
+    init(&f);
+    const embmodbus_config_t valid = f.server.cfg;
+    embmodbus_t fresh = {0};
+    for (unsigned i = 0u; i < 4u; ++i) {
+        embmodbus_config_t bad = valid;
+        switch (i) {
+        case 0u: bad.mode = (embmodbus_mode_t)99; break;
+        case 1u: bad.rx_capacity = EMBMODBUS_MBAP_ADU_MAX - 1u; break;
+        case 2u: bad.mbap_timeout_us = 0u; break;
+        default: bad.mbap_timeout_us = UINT32_C(2147483648); break;
+        }
+        assert(embmodbus_init(&fresh, &bad) == EMBMODBUS_INVALID_ARGUMENT);
+    }
+#if EMBMODBUS_CFG_ENABLE_RTU
+    assert(embmodbus_rtu_event(&f.server, EMBMODBUS_RTU_GAP_35) == EMBMODBUS_INVALID_STATE);
+#endif
+    uint8_t req[] = {0u, 1u, 0u, 0u, 0u, 2u, 1u, 0u};
+    for (unsigned i = 0u; i < 2u; ++i) {
+        req[7] = i == 0u ? 0u : 0x80u;
+        assert(embmodbus_feed(&f.server, req, sizeof req, i * 2u).consumed == sizeof req);
+        assert(embmodbus_service(&f.server, i * 2u + 1u) == EMBMODBUS_FRAME_ERROR);
+        assert(f.reads == 0u && f.writes == 0u && f.publishes == 0u);
+    }
+#if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
+    embmodbus_diag_t d;
+    assert(embmodbus_get_diag(&f.server, &d) == EMBMODBUS_OK && d.frame_errors == 2u);
+#endif
+    assert(embmodbus_feed(&f.server, write_req, sizeof write_req, 5u).consumed == sizeof write_req);
+    assert(embmodbus_service(&f.server, 6u) == EMBMODBUS_OK);
+    expect_write(&f);
+}
+
 #endif
 int main(void)
 {
 #if EMBMODBUS_CFG_ENABLE_MBAP
-    splits(); flow(); invalid(); limits(); block_functions(); puts("MBAP lifecycle PASS");
+    splits(); flow(); invalid(); limits(); block_functions(); test_api_guards(); puts("MBAP lifecycle PASS");
 #else
     puts("MBAP disabled");
 #endif
