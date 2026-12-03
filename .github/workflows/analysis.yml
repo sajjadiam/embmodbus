@@ -1,0 +1,30 @@
+name: Production analysis
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analysis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+        crc: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Toolchain versions
+        run: |
+          ${{ matrix.compiler }} --version
+          cmake --version
+          python3 --version
+      - name: Production coverage and static analysis
+        run: python3 tests/run_analysis.py "${{ matrix.compiler }}" "${{ matrix.crc }}"
