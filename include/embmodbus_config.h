@@ -61,6 +61,8 @@
 #endif
 
 /** @brief Internal compile-time check for a Boolean feature switch.
+ * @param x Feature switch value.
+ * @return True for zero or one.
  */
 #define EMBMODBUS_CFG_IS_BOOL(x) (((x) == 0) || ((x) == 1))
 #if !EMBMODBUS_CFG_IS_BOOL(EMBMODBUS_CFG_ENABLE_RTU) || \

@@ -44,18 +44,18 @@ uint16_t embmodbus_crc_update(uint16_t crc, const uint8_t *data, size_t length);
  * The owner must execute an admitted plan at most once, after TX reservation.
  */
 typedef struct {
-    embmodbus_request_t request;
-    const uint8_t *values;
-    uint8_t exception;
-    size_t required;
+    embmodbus_request_t request; /**< Prepared request metadata. */
+    const uint8_t *values; /**< Borrowed request register-value bytes, when applicable. */
+    uint8_t exception; /**< Prepared wire exception code; zero for normal execution. */
+    size_t required; /**< Required response PDU capacity in bytes. */
 } embmodbus_pdu_plan_t;
 
 /** @brief Borrowed response PDU storage and produced length.
  */
 typedef struct {
-    uint8_t *data;
-    size_t capacity;
-    size_t used;
+    uint8_t *data; /**< Borrowed payload storage. */
+    size_t capacity; /**< Available storage capacity in bytes. */
+    size_t used; /**< Number of assembly or response bytes in use. */
 } embmodbus_pdu_response_t;
 
 /** @brief Validate request PDU and prepare a server execution plan without callbacks.

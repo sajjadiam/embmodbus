@@ -9,14 +9,14 @@
  * @note Pointers and storage must remain valid during framing calls.
  */
 typedef struct {
-    embmodbus_state_t *state;
-    size_t *used;
-    size_t *expected;
-    uint32_t *started_us;
+    embmodbus_state_t *state; /**< Current framing and request lifecycle state. */
+    size_t *used; /**< Number of assembly or response bytes in use. */
+    size_t *expected; /**< Borrowed expected MBAP ADU length. */
+    uint32_t *started_us; /**< Borrowed assembly start timestamp in microseconds. */
     uint32_t timeout_us; /**< Total assembly deadline in microseconds. */
-    uint8_t *rx;
+    uint8_t *rx; /**< Caller-owned RX assembly storage. */
 #if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
-    embmodbus_diag_t *diag;
+    embmodbus_diag_t *diag; /**< Per-instance diagnostics, when enabled. */
 #endif
 } embmodbus_mbap_rx_t;
 /** @brief Check the total partial-ADU assembly deadline.

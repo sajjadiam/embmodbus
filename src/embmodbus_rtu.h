@@ -7,11 +7,11 @@
 #if EMBMODBUS_CFG_ENABLE_RTU
 /** @brief Borrowed view of framing state, not a Server or Client context. */
 typedef struct {
-    embmodbus_state_t *state;
-    size_t *used;
-    uint8_t *rx;
+    embmodbus_state_t *state; /**< Current framing and request lifecycle state. */
+    size_t *used; /**< Number of assembly or response bytes in use. */
+    uint8_t *rx; /**< Caller-owned RX assembly storage. */
 #if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
-    embmodbus_diag_t *diag;
+    embmodbus_diag_t *diag; /**< Per-instance diagnostics, when enabled. */
 #endif
 } embmodbus_rtu_rx_t;
 

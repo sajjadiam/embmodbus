@@ -7,16 +7,16 @@
 #if EMBMODBUS_CFG_ENABLE_TCP
 /** @brief Caller-owned connection state; do not copy while attached. */
 typedef struct {
-    embmodbus_t server;
-    int fd;
-    uint8_t rx_chunk[64];
-    size_t rx_offset;
-    size_t rx_length;
-    uint8_t *tx;
-    size_t tx_capacity;
-    size_t tx_offset;
-    size_t tx_length;
-    bool reserved;
+    embmodbus_t server; /**< Embedded portable server context. */
+    int fd; /**< Owned connected descriptor; -1 when inactive. */
+    uint8_t rx_chunk[64]; /**< Receive staging storage. */
+    size_t rx_offset; /**< Consumed prefix of the staged RX chunk. */
+    size_t rx_length; /**< Number of staged RX bytes. */
+    uint8_t *tx; /**< Caller-owned TX response storage. */
+    size_t tx_capacity; /**< TX storage capacity in bytes. */
+    size_t tx_offset; /**< Number of response bytes accepted by the socket. */
+    size_t tx_length; /**< Total published response length in bytes; zero when empty. */
+    bool reserved; /**< Exclusive unpublished TX reservation exists. */
 } embmodbus_tcp_port_t;
 /** @brief Attach an already connected, exclusively owned TCP socket.
  * On success takes ownership of fd; on failure caller retains fd (flags may

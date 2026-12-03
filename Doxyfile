@@ -1,0 +1,29 @@
+# Full-feature header reference. Implementation-local functions are not API.
+PROJECT_NAME           = embmodbus
+OUTPUT_DIRECTORY       = doxygen-output
+INPUT                  = include src ports/rtu ports/posix
+FILE_PATTERNS          = *.h
+RECURSIVE              = NO
+OPTIMIZE_OUTPUT_FOR_C  = YES
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = YES
+EXCLUDE_SYMBOLS        = EMBMODBUS_H EMBMODBUS_CONFIG_H EMBMODBUS_INTERNAL_H \
+                         EMBMODBUS_RTU_H EMBMODBUS_MBAP_H EMBMODBUS_RTU_PORT_H \
+                         EMBMODBUS_TCP_PORT_H
+ENABLE_PREPROCESSING   = YES
+SEARCH_INCLUDES        = YES
+INCLUDE_PATH           = include src ports/rtu ports/posix
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = "_Static_assert(x,y)="
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = YES
+WARN_IF_UNDOC_ENUM_VAL = YES
+WARN_AS_ERROR          = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+QUIET                  = YES

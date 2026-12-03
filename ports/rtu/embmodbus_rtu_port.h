@@ -9,9 +9,9 @@
 #if EMBMODBUS_CFG_ENABLE_RTU
 /** @brief Ordered receive token (0..255 are UART data). */
 typedef enum {
-    EMBMODBUS_PORT_GAP15 = 256,
-    EMBMODBUS_PORT_GAP35,
-    EMBMODBUS_PORT_RX_FAULT
+    EMBMODBUS_PORT_GAP15 = 256, /**< Ordered t1.5 silence token. */
+    EMBMODBUS_PORT_GAP35, /**< Ordered t3.5 silence token. */
+    EMBMODBUS_PORT_RX_FAULT /**< Ordered receive-fault token. */
 } embmodbus_port_event_t;
 
 /** @brief Short critical section; return/restore interrupt state.
@@ -50,19 +50,19 @@ typedef embmodbus_status_t (*embmodbus_port_tx_poll_fn)(void *user);
  * rx, tx and events must not overlap. Board callbacks and storage outlive port.
  */
 typedef struct {
-    uint8_t unit_id;
-    uint8_t *rx;
-    size_t rx_capacity;
-    uint8_t *tx;
-    size_t tx_capacity;
-    uint16_t *events;
-    size_t event_capacity;
-    embmodbus_model_t model;
-    void *board;
-    embmodbus_port_lock_fn lock;
-    embmodbus_port_unlock_fn unlock;
-    embmodbus_port_tx_start_fn tx_start;
-    embmodbus_port_tx_poll_fn tx_poll;
+    uint8_t unit_id; /**< Unit address byte. */
+    uint8_t *rx; /**< Caller-owned RX assembly storage. */
+    size_t rx_capacity; /**< RX assembly storage capacity in bytes. */
+    uint8_t *tx; /**< Caller-owned TX response storage. */
+    size_t tx_capacity; /**< TX storage capacity in bytes. */
+    uint16_t *events; /**< Caller-owned ordered RX token ring. */
+    size_t event_capacity; /**< Number of uint16_t entries in the RX ring. */
+    embmodbus_model_t model; /**< Application data-model callbacks. */
+    void *board; /**< Opaque board callback context. */
+    embmodbus_port_lock_fn lock; /**< Enter bounded RX publisher critical section. */
+    embmodbus_port_unlock_fn unlock; /**< Restore matching critical-section state. */
+    embmodbus_port_tx_start_fn tx_start; /**< Board TX admission and ownership callback. */
+    embmodbus_port_tx_poll_fn tx_poll; /**< Board TX completion and ownership callback. */
 } embmodbus_port_config_t;
 
 /** @brief Caller-allocated; fields private. One owner plus serialized RX ISR producers.
@@ -71,17 +71,17 @@ typedef struct {
  * this reference adapter is intended for single-core IRQ masking, not spinlocks.
  */
 typedef struct {
-    embmodbus_t server;
-    embmodbus_port_config_t cfg;
-    size_t head;
-    size_t tail;
-    size_t count;
-    bool overflow;
-    bool pending;
-    bool reserved;
-    bool in_flight;
-    bool fault;
-    bool initialized;
+    embmodbus_t server; /**< Embedded portable server context. */
+    embmodbus_port_config_t cfg; /**< Copied instance or port configuration. */
+    size_t head; /**< Next ring insertion index. */
+    size_t tail; /**< Next ring removal index. */
+    size_t count; /**< Number of queued RX tokens. */
+    bool overflow; /**< RX ring integrity lost; recovery required. */
+    bool pending; /**< Owner has a pending core service step. */
+    bool reserved; /**< Exclusive unpublished TX reservation exists. */
+    bool in_flight; /**< Board still owns the TX buffer. */
+    bool fault; /**< Latched transport fault. */
+    bool initialized; /**< Successful port initialization. */
     bool reset_pending; /**< Owner-only recovery barrier; never read by ISR. */
 } embmodbus_port_t;
 

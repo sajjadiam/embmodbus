@@ -81,13 +81,48 @@ if(BUILD_TESTING AND TARGET embmodbus_rtu_port AND TARGET embmodbus_tcp_port)
     add_test(NAME mixed_transports COMMAND test_mixed)
     set_tests_properties(mixed_transports PROPERTIES TIMEOUT 10)
 endif()
-if(BUILD_TESTING AND TARGET embmodbus_tcp_port AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    add_executable(test_tcp_fault tests/test_tcp_fault.c)
-    target_link_libraries(test_tcp_fault PRIVATE embmodbus_tcp_port)
-    target_link_options(test_tcp_fault PRIVATE -Wl,--wrap=send -Wl,--wrap=recv)
-    embmodbus_strict(test_tcp_fault)
-    add_test(NAME tcp_fault COMMAND test_tcp_fault)
-    set_tests_properties(tcp_fault PROPERTIES TIMEOUT 10)
+# Require the deterministic test in CI; ordinary unsupported host linkers may skip it.
+option(EMBMODBUS_REQUIRE_TCP_FAULT_TEST "Require socket linker wrapping when testing TCP" OFF)
+if(BUILD_TESTING AND TARGET embmodbus_tcp_port)
+    include(CheckCSourceCompiles)
+    include(CMakePushCheckState)
+    function(embmodbus_check_socket_wrap)
+        cmake_push_check_state(RESET)
+        set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
+        set(CMAKE_REQUIRED_LINK_OPTIONS -Wl,--wrap=send -Wl,--wrap=recv)
+        check_c_source_compiles([=[
+            #include <sys/socket.h>
+            ssize_t __real_send(int, const void *, size_t, int);
+            ssize_t __real_recv(int, void *, size_t, int);
+            ssize_t __wrap_send(int fd, const void *buf, size_t n, int flags)
+            {
+                return __real_send(fd, buf, n, flags);
+            }
+            ssize_t __wrap_recv(int fd, void *buf, size_t n, int flags)
+            {
+                return __real_recv(fd, buf, n, flags);
+            }
+            int main(void)
+            {
+                char b = 0;
+                return send(-1, &b, 1, 0) == recv(-1, &b, 1, 0);
+            }
+        ]=] EMBMODBUS_HAVE_SOCKET_WRAP)
+        cmake_pop_check_state()
+    endfunction()
+    embmodbus_check_socket_wrap()
+    if(EMBMODBUS_HAVE_SOCKET_WRAP)
+        add_executable(test_tcp_fault tests/test_tcp_fault.c)
+        target_link_libraries(test_tcp_fault PRIVATE embmodbus_tcp_port)
+        target_link_options(test_tcp_fault PRIVATE -Wl,--wrap=send -Wl,--wrap=recv)
+        embmodbus_strict(test_tcp_fault)
+        add_test(NAME tcp_fault COMMAND test_tcp_fault)
+        set_tests_properties(tcp_fault PROPERTIES TIMEOUT 10)
+    elseif(EMBMODBUS_REQUIRE_TCP_FAULT_TEST)
+        message(FATAL_ERROR "TCP fault test requires linker support for --wrap=send/recv")
+    else()
+        message(STATUS "TCP fault injection test skipped: socket linker wrapping unavailable")
+    endif()
 endif()
 if(BUILD_TESTING AND EMBMODBUS_ENABLE_MBAP)
     add_executable(test_usb_binding tests/test_usb_binding.c)
