@@ -89,9 +89,11 @@ if(BUILD_TESTING AND TARGET embmodbus_tcp_port)
     function(embmodbus_check_socket_wrap)
         cmake_push_check_state(RESET)
         set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
-        set(CMAKE_REQUIRED_LINK_OPTIONS -Wl,--wrap=send -Wl,--wrap=recv)
+        set(CMAKE_REQUIRED_LINK_OPTIONS -Wl,--wrap=send -Wl,--wrap=recv
+            -Wl,--wrap=fcntl -Wl,--wrap=setsockopt)
         check_c_source_compiles([=[
             #include <sys/socket.h>
+            #include <fcntl.h>
             ssize_t __real_send(int, const void *, size_t, int);
             ssize_t __real_recv(int, void *, size_t, int);
             ssize_t __wrap_send(int fd, const void *buf, size_t n, int flags)
@@ -102,16 +104,30 @@ if(BUILD_TESTING AND TARGET embmodbus_tcp_port)
             {
                 return __real_recv(fd, buf, n, flags);
             }
+            int __real_fcntl(int, int, ...);
+            int __real_setsockopt(int, int, int, const void *, socklen_t);
+            int __wrap_fcntl(int fd, int cmd, ...)
+            {
+                return __real_fcntl(fd, cmd, 0);
+            }
+            int __wrap_setsockopt(int fd, int level, int name, const void *value, socklen_t n)
+            {
+                return __real_setsockopt(fd, level, name, value, n);
+            }
             int main(void)
             {
                 char b = 0;
-                return send(-1, &b, 1, 0) == recv(-1, &b, 1, 0);
+                const ssize_t sent = send(-1, &b, 1, 0);
+                const ssize_t received = recv(-1, &b, 1, 0);
+                const int flags = fcntl(-1, F_GETFL, 0);
+                const int opt = setsockopt(-1, SOL_SOCKET, SO_LINGER, &b, 1);
+                return sent == received && flags == opt;
             }
-        ]=] EMBMODBUS_HAVE_SOCKET_WRAP)
+        ]=] EMBMODBUS_HAVE_TCP_FAULT_WRAP)
         cmake_pop_check_state()
     endfunction()
     embmodbus_check_socket_wrap()
-    if(EMBMODBUS_HAVE_SOCKET_WRAP)
+    if(EMBMODBUS_HAVE_TCP_FAULT_WRAP)
         add_executable(test_tcp_fault tests/test_tcp_fault.c)
         target_link_libraries(test_tcp_fault PRIVATE embmodbus_tcp_port)
         target_link_options(test_tcp_fault PRIVATE -Wl,--wrap=send -Wl,--wrap=recv
@@ -120,7 +136,7 @@ if(BUILD_TESTING AND TARGET embmodbus_tcp_port)
         add_test(NAME tcp_fault COMMAND test_tcp_fault)
         set_tests_properties(tcp_fault PROPERTIES TIMEOUT 10)
     elseif(EMBMODBUS_REQUIRE_TCP_FAULT_TEST)
-        message(FATAL_ERROR "TCP fault test requires linker support for --wrap=send/recv")
+        message(FATAL_ERROR "TCP fault test requires linker support for --wrap=send/recv/fcntl/setsockopt")
     else()
         message(STATUS "TCP fault injection test skipped: socket linker wrapping unavailable")
     endif()

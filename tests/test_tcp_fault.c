@@ -47,14 +47,15 @@ static const uint8_t read_request[] = {0, 8, 0, 0, 0, 6, 0xff, 3, 0, 0, 0, 125};
 /* Script attach failures on a real established descriptor. */
 typedef enum { ATTACH_NONE, ATTACH_GETFL, ATTACH_SETFL, ATTACH_LINGER } attach_fault_t;
 static attach_fault_t attach_fault;
+static int attach_fault_fd = -1;
 static unsigned attach_fault_hits;
 int __real_fcntl(int fd, int cmd, ...);
 int __real_setsockopt(int fd, int level, int name, const void *value, socklen_t length);
 
 int __wrap_fcntl(int fd, int cmd, ...)
 {
-    if ((cmd == F_GETFL && attach_fault == ATTACH_GETFL) ||
-        (cmd == F_SETFL && attach_fault == ATTACH_SETFL)) {
+    if (fd == attach_fault_fd && ((cmd == F_GETFL && attach_fault == ATTACH_GETFL) ||
+        (cmd == F_SETFL && attach_fault == ATTACH_SETFL))) {
         ++attach_fault_hits;
         errno = EIO;
         return -1;
@@ -66,13 +67,25 @@ int __wrap_fcntl(int fd, int cmd, ...)
         va_end(args);
         return __real_fcntl(fd, cmd, flags);
     }
-    assert(cmd == F_GETFL || cmd == F_GETFD);
+    /* libgcov locks profile files through the same linker wrapper. */
+    if (cmd == F_SETLK || cmd == F_SETLKW || cmd == F_GETLK) {
+        va_list args;
+        va_start(args, cmd);
+        struct flock *const record = va_arg(args, struct flock *);
+        va_end(args);
+        return __real_fcntl(fd, cmd, record);
+    }
+    if (cmd != F_GETFL && cmd != F_GETFD) {
+        fprintf(stderr, "Unexpected fcntl command %d\n", cmd);
+        assert(false);
+    }
     return __real_fcntl(fd, cmd);
 }
 
 int __wrap_setsockopt(int fd, int level, int name, const void *value, socklen_t length)
 {
-    if (attach_fault == ATTACH_LINGER && level == SOL_SOCKET && name == SO_LINGER) {
+    if (fd == attach_fault_fd && attach_fault == ATTACH_LINGER &&
+        level == SOL_SOCKET && name == SO_LINGER) {
         ++attach_fault_hits;
         errno = EIO;
         return -1;
@@ -476,9 +489,11 @@ static void test_attach_guards(void)
     const attach_fault_t faults[] = {ATTACH_GETFL, ATTACH_SETFL, ATTACH_LINGER};
     for (size_t i = 0u; i < sizeof faults / sizeof faults[0]; ++i) {
         attach_fault_hits = 0u;
+        attach_fault_fd = fd;
         attach_fault = faults[i];
         assert(embmodbus_tcp_attach(&f.port, fd, &cfg, &storage) == EMBMODBUS_TRANSPORT_FAULT);
         attach_fault = ATTACH_NONE;
+        attach_fault_fd = -1;
         assert(attach_fault_hits == 1u && fcntl(fd, F_GETFD, 0) >= 0);
         assert(f.writes == 0u && f.reads == 0u);
     }
