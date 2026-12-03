@@ -230,6 +230,9 @@ embmodbus_status_t embmodbus_port_service(embmodbus_port_t *port, uint32_t now_u
     if (port->fault) {
         return EMBMODBUS_TRANSPORT_FAULT;
     }
+    if (port->reset_pending) {
+        return EMBMODBUS_OK; /* TX is quiescent; owner must finish reset. */
+    }
     if (port->pending) {
         return process_pending(port, now_us);
     }
@@ -263,6 +266,7 @@ embmodbus_status_t embmodbus_port_reset(embmodbus_port_t *port)
     if (!port->initialized || port->reserved) {
         return EMBMODBUS_INVALID_STATE;
     }
+    port->reset_pending = true;
     if (port->in_flight) {
         return EMBMODBUS_WAIT;
     }
@@ -273,7 +277,11 @@ embmodbus_status_t embmodbus_port_reset(embmodbus_port_t *port)
     port->overflow = false;
     port->cfg.unlock(port->cfg.board, key);
     port->pending = false;
-    port->fault = false;
-    return embmodbus_reset(&port->server);
+    const embmodbus_status_t status = embmodbus_reset(&port->server);
+    if (status == EMBMODBUS_OK) {
+        port->fault = false;
+        port->reset_pending = false;
+    }
+    return status;
 }
 #endif

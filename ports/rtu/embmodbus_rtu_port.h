@@ -82,6 +82,7 @@ typedef struct {
     bool in_flight;
     bool fault;
     bool initialized;
+    bool reset_pending; /**< Owner-only recovery barrier; never read by ISR. */
 } embmodbus_port_t;
 
 /** @brief Initialize inactive storage with hardware quiescent and RX IRQs fenced.
@@ -104,6 +105,9 @@ bool embmodbus_port_rx_event(embmodbus_port_t *port, uint16_t token);
 /** @brief Owner: poll TX once, consume at most budget tokens, execute <=1 request.
  * No waiting. Call regularly; use an independent board clock for wire events.
  * Returns WAIT if TX still owned or service cannot advance. Budget must be nonzero.
+ * After reset returns WAIT, service only polls TX; no RX delivery or model calls.
+ * A quiescent TX returns OK (or TRANSPORT_FAULT on a latched fault); the owner
+ * must call reset again before resuming normal service.
  * @param[in,out] port Initialized port.
  * @param[in] now_us Owner clock in microseconds, modulo 2^32.
  * @param[in] budget Maximum number of RX tokens to consume.
@@ -112,9 +116,11 @@ bool embmodbus_port_rx_event(embmodbus_port_t *port, uint16_t token);
 embmodbus_status_t embmodbus_port_service(embmodbus_port_t *port,
     uint32_t now_us, size_t budget);
 
-/** @brief Owner: reset only with RX producer fenced and hardware quiescent.
- * WAIT while TX is still owned; continue service until board reports release.
- * Board must discard old pending IRQs and re-establish initial GAP35 afterwards.
+/** @brief Owner: initiate or finish reset with all RX producers fenced.
+ * TX may still be owned on entry. WAIT latches the recovery barrier and retains
+ * TX ownership; call service to poll completion, then retry reset.
+ * Keep RX producers fenced until reset succeeds and discard old pending IRQs.
+ * Re-establish a fresh wire-level GAP35 before accepting new RTU frames.
  * @param[in,out] port Initialized port with RX publishers fenced.
  * @return Reset status; WAIT retains transport ownership.
  */

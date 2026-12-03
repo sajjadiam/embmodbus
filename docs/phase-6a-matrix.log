@@ -1,0 +1,39 @@
+gcc (Debian 14.2.0-19) 14.2.0
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+Baseline: 37b71c30f1db262b0d510fda6450ed4fb9459abb
+1e58ca488dc726c444c63e4de3618594177d1506
+cf037bfd883d372f73bb00be7ee8fb248dc636e3
+b1ba7a675efd92547751d2ca62ee812445d6195d
+100% tests passed, 0 tests failed out of 5
+gcc bit PASS
+100% tests passed, 0 tests failed out of 5
+gcc nibble PASS
+100% tests passed, 0 tests failed out of 5
+gcc byte PASS
+100% tests passed, 0 tests failed out of 4
+gcc rtu PASS
+100% tests passed, 0 tests failed out of 4
+gcc mbap PASS
+100% tests passed, 0 tests failed out of 5
+gcc readonly PASS
+100% tests passed, 0 tests failed out of 5
+gcc writeonly PASS
+100% tests passed, 0 tests failed out of 5
+gcc nofc PASS
+100% tests passed, 0 tests failed out of 5
+clang bit PASS
+100% tests passed, 0 tests failed out of 5
+clang nibble PASS
+100% tests passed, 0 tests failed out of 5
+clang byte PASS
+100% tests passed, 0 tests failed out of 4
+clang rtu PASS
+100% tests passed, 0 tests failed out of 4
+clang mbap PASS
+100% tests passed, 0 tests failed out of 5
+clang readonly PASS
+Resume after execution time limit: same compiler/configuration commands
+100% tests passed, 0 tests failed out of 5
+clang writeonly PASS
+100% tests passed, 0 tests failed out of 5
+clang nofc PASS

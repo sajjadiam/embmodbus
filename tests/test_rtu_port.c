@@ -136,6 +136,7 @@ static void test_lifetime(void)
     assert(embmodbus_port_service(&f.port, 1u, 16u) == EMBMODBUS_OK);
     assert(f.starts == 1u && f.writes == enabled_writes());
     assert(f.used == (enabled_writes() != 0u ? 8u : 5u));
+    queue_write(&f, 1u); /* Old RX queued before the producer is fenced. */
     assert(embmodbus_port_reset(&f.port) == EMBMODBUS_WAIT);
     /* DMA complete alone is deliberately modeled as WAIT, not wire TC. */
     assert(embmodbus_port_service(&f.port, 2u, 16u) == EMBMODBUS_WAIT);
@@ -144,6 +145,13 @@ static void test_lifetime(void)
     f.completion = EMBMODBUS_OK;
     assert(embmodbus_port_service(&f.port, 4u, 16u) == EMBMODBUS_OK);
     assert(f.owned == NULL);
+    assert(f.starts == 1u && f.writes == enabled_writes());
+    assert(embmodbus_port_service(&f.port, 4u, 16u) == EMBMODBUS_OK);
+    assert(f.starts == 1u && f.writes == enabled_writes());
+    assert(embmodbus_port_reset(&f.port) == EMBMODBUS_OK);
+    assert(embmodbus_port_rx_event(&f.port, EMBMODBUS_PORT_GAP35));
+    assert(embmodbus_port_service(&f.port, 4u, 16u) == EMBMODBUS_OK);
+    assert(f.starts == 1u && f.writes == enabled_writes());
     queue_write(&f, 1u);
     assert(embmodbus_port_service(&f.port, 5u, 16u) == EMBMODBUS_OK);
     assert(f.starts == 2u && f.writes == 2u * enabled_writes());
