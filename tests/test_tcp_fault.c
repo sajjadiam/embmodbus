@@ -129,17 +129,22 @@ static int connect_peer(fixture_t *f)
     return fd;
 }
 
-/* Attach fresh caller-owned storage to a real established connection. */
-static void init(fixture_t *f)
+/* Attach an established connection using the existing caller-owned storage. */
+static void attach(fixture_t *f, int fd)
 {
-    *f = (fixture_t){0};
-    const int fd = connect_peer(f);
     const embmodbus_config_t cfg = {.mode = EMBMODBUS_MBAP, .rx = f->rx,
         .rx_capacity = sizeof f->rx, .mbap_timeout_us = 100u,
         .model = {f, read_regs, write_regs}};
     const embmodbus_tx_t tx = {f->tx, sizeof f->tx, NULL};
     assert(embmodbus_tcp_attach(&f->port, fd, &cfg, &tx) == EMBMODBUS_OK);
     assert((fcntl(fd, F_GETFL, 0) & O_NONBLOCK) != 0);
+}
+
+/* Initialize a fresh fixture only once; reconnect deliberately does not clear it. */
+static void init(fixture_t *f)
+{
+    *f = (fixture_t){0};
+    attach(f, connect_peer(f));
 }
 
 /* Run one service call; even error paths must not loop over I/O or callbacks. */
@@ -299,6 +304,116 @@ static void timeout_on_retry(void)
     closed(&f, fd);
 }
 
+/* Reuse the exact descriptor number and dirty context/buffers after close. */
+static void reconnect(fixture_t *f, int old_fd)
+{
+    assert(f->port.fd == -1);
+    assert(fcntl(old_fd, F_GETFD) == -1 && errno == EBADF);
+    int fd = connect_peer(f);
+    if (f->peer == old_fd) {
+        f->peer = dup(old_fd);
+        assert(f->peer >= 0 && close(old_fd) == 0);
+    }
+    if (fd != old_fd) {
+        assert(fcntl(old_fd, F_GETFD) == -1 && errno == EBADF);
+        assert(dup2(fd, old_fd) == old_fd && close(fd) == 0);
+        fd = old_fd;
+    }
+    /* A failed attach must leave the new descriptor owned by the caller. */
+    const embmodbus_config_t bad = {.mode = EMBMODBUS_MBAP, .rx = f->rx,
+        .rx_capacity = sizeof f->rx, .mbap_timeout_us = 0u};
+    const embmodbus_tx_t storage = {f->tx, sizeof f->tx, NULL};
+    assert(embmodbus_tcp_attach(&f->port, fd, &bad, &storage) == EMBMODBUS_INVALID_ARGUMENT);
+    assert(f->port.fd == -1 && fcntl(fd, F_GETFD) >= 0);
+    embmodbus_tcp_close(&f->port);
+    assert(fcntl(fd, F_GETFD) >= 0);
+    /* No memset of port, rx, tx, or rx_chunk: test logical fencing, not wiping. */
+    attach(f, fd);
+    f->output_used = 0u;
+    assert(f->port.fd == old_fd && f->port.server.rx_used == 0u);
+    assert(f->port.server.state == EMBMODBUS_STATE_IDLE);
+    assert(f->port.rx_offset == 0u && f->port.rx_length == 0u);
+    assert(f->port.tx_offset == 0u && f->port.tx_length == 0u && !f->port.reserved);
+#if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
+    embmodbus_diag_t d;
+    assert(embmodbus_get_diag(&f->port.server, &d) == EMBMODBUS_OK);
+    assert(d.received_frames == 0u && d.valid_requests == 0u &&
+        d.published_responses == 0u && d.timeouts == 0u && d.session_resets == 0u);
+#endif
+    const unsigned before = f->writes + f->reads;
+    assert(io_error(f, IO_RX, EAGAIN) == EMBMODBUS_OK);
+    assert(f->writes + f->reads == before && f->output_used == 0u);
+}
+
+/* A new session may reuse a TID; the old session's bytes must never be replayed. */
+static void fresh_request(fixture_t *f, uint8_t unit)
+{
+    uint8_t req[sizeof write_request];
+    memcpy(req, write_request, sizeof req);
+    req[6] = unit;
+    const unsigned before = f->writes;
+    assert(rx(f, req, 4u) == EMBMODBUS_OK && f->writes == before);
+    assert(rx(f, req + 4u, sizeof req - 4u) == EMBMODBUS_OK);
+    assert(f->writes == before + WRITE_COUNT);
+    assert(tx(f, WRITE_SIZE) == EMBMODBUS_OK);
+    const uint8_t exception[] = {0, 7, 0, 0, 0, 3, unit, 0x86, 1};
+    assert(f->output_used == WRITE_SIZE);
+    assert(memcmp(f->output, WRITE_COUNT ? req : exception, WRITE_SIZE) == 0);
+#if EMBMODBUS_CFG_ENABLE_DIAGNOSTICS
+    embmodbus_diag_t d;
+    assert(embmodbus_get_diag(&f->port.server, &d) == EMBMODBUS_OK);
+    assert(d.received_frames == 1u && d.published_responses == 1u);
+    assert(d.valid_requests == WRITE_COUNT && d.session_resets == 0u);
+#endif
+}
+
+/* A partial RX, staged RX/partial TX, and explicit close are independent epochs. */
+static void session_reuse(void)
+{
+    fixture_t a, b;
+    init(&a);
+    init(&b);
+    const int fd = a.port.fd;
+    assert(rx(&b, write_request, 7u) == EMBMODBUS_OK);
+    assert(rx(&a, write_request, 7u) == EMBMODBUS_OK);
+    assert(io_error(&a, IO_RX, ECONNRESET) == EMBMODBUS_TRANSPORT_FAULT);
+    closed(&a, fd);
+    assert(a.writes == 0u && b.writes == 0u && b.port.server.rx_used == 7u);
+    reconnect(&a, fd);
+    assert(rx(&b, write_request + 7u, 5u) == EMBMODBUS_OK);
+    assert(b.writes == WRITE_COUNT && tx(&b, 2u) == EMBMODBUS_OK);
+    uint8_t snapshot[260];
+    memcpy(snapshot, b.tx, WRITE_SIZE);
+    /* A now commits once, leaves another ADU staged and loses the response. */
+    uint8_t both[24];
+    memcpy(both, write_request, 12u);
+    memcpy(both + 12u, write_request, 12u);
+    both[13] = 9u;
+    assert(rx(&a, both, sizeof both) == EMBMODBUS_OK);
+    assert(a.writes == WRITE_COUNT && a.port.rx_offset == 12u && a.port.rx_length == 24u);
+    assert(tx(&a, 3u) == EMBMODBUS_OK);
+    assert(io_error(&a, IO_TX, EPIPE) == EMBMODBUS_TRANSPORT_FAULT);
+    closed(&a, fd);
+    reconnect(&a, fd);
+    assert(b.port.tx_offset == 2u && b.port.tx_length == WRITE_SIZE);
+    assert(memcmp(snapshot, b.tx, WRITE_SIZE) == 0);
+    assert(io_error(&b, IO_TX, EAGAIN) == EMBMODBUS_WAIT);
+    fresh_request(&a, 0x42u);
+    assert(a.writes == 2u * WRITE_COUNT && b.writes == WRITE_COUNT);
+    assert(tx(&b, WRITE_SIZE - 2u) == EMBMODBUS_OK);
+    check_write(&b);
+    /* Explicit close also discards a partial request before storage reuse. */
+    assert(rx(&a, write_request, 5u) == EMBMODBUS_OK);
+    embmodbus_tcp_close(&a.port);
+    closed(&a, fd);
+    reconnect(&a, fd);
+    fresh_request(&a, 0x99u);
+    assert(a.writes == 3u * WRITE_COUNT && b.writes == WRITE_COUNT);
+    embmodbus_tcp_close(&a.port);
+    embmodbus_tcp_close(&b.port);
+    assert(close(a.peer) == 0 && close(b.peer) == 0);
+}
+
 int main(void)
 {
     fixture_t f;
@@ -315,6 +430,7 @@ int main(void)
     send_loss(ECONNRESET, true);
     send_loss(0, true);
     timeout_on_retry();
+    session_reuse();
     puts("TCP deterministic fault injection PASS");
     return 0;
 }

@@ -1,0 +1,328 @@
+gcc (Debian 14.2.0-19) 14.2.0
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+GNU ld (GNU Binutils for Debian) 2.44
+Baseline: 12430b6b27b77421dc0e9d95c0775ba7b8d40659
+3e7b799690aa35252867db03d434c3861dd73960
+993f74c593a79aea79194c220ecccf431b933f14
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/gcc-bit
+Test project /tmp/tmp.E86BnlHxHU/gcc-bit
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.18 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.06 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.29 sec
+gcc bit PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/gcc-nibble
+Test project /tmp/tmp.E86BnlHxHU/gcc-nibble
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.13 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.23 sec
+gcc nibble PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/gcc-byte
+Test project /tmp/tmp.E86BnlHxHU/gcc-byte
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.11 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.06 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.22 sec
+gcc byte PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/gcc-rtu
+Test project /tmp/tmp.E86BnlHxHU/gcc-rtu
+    Start 1: protocol
+1/4 Test #1: protocol .........................   Passed    0.17 sec
+    Start 2: rtu
+2/4 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/4 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/4 Test #4: mbap .............................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.20 sec
+gcc rtu PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/gcc-mbap
+Test project /tmp/tmp.E86BnlHxHU/gcc-mbap
+    Start 1: protocol
+1/5 Test #1: protocol .........................   Passed    0.05 sec
+    Start 2: rtu
+2/5 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: mbap
+3/5 Test #3: mbap .............................   Passed    0.01 sec
+    Start 4: tcp_loopback
+4/5 Test #4: tcp_loopback .....................   Passed    0.01 sec
+    Start 5: tcp_fault
+5/5 Test #5: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.09 sec
+gcc mbap PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/gcc-readonly
+Test project /tmp/tmp.E86BnlHxHU/gcc-readonly
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.19 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.06 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.30 sec
+gcc readonly PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/gcc-writeonly
+Test project /tmp/tmp.E86BnlHxHU/gcc-writeonly
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.18 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.01 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.24 sec
+gcc writeonly PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/gcc-nofc
+Test project /tmp/tmp.E86BnlHxHU/gcc-nofc
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.19 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.01 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.26 sec
+gcc nofc PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/clang-bit
+Test project /tmp/tmp.E86BnlHxHU/clang-bit
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.18 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.29 sec
+clang bit PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/clang-nibble
+Test project /tmp/tmp.E86BnlHxHU/clang-nibble
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.23 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.32 sec
+clang nibble PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/clang-byte
+Test project /tmp/tmp.E86BnlHxHU/clang-byte
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.13 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.23 sec
+clang byte PASS
+Internal ctest changing into directory: /tmp/tmp.E86BnlHxHU/clang-rtu
+Test project /tmp/tmp.E86BnlHxHU/clang-rtu
+    Start 1: protocol
+1/4 Test #1: protocol .........................   Passed    0.17 sec
+    Start 2: rtu
+2/4 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/4 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/4 Test #4: mbap .............................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.20 sec
+clang rtu PASS
+gmake[2]: *** [CMakeFiles/test_protocol.dir/build.make:101: test_protocol] Terminated
+gmake[1]: *** [CMakeFiles/Makefile2:1061: CMakeFiles/test_protocol.dir/all] Terminated
+gmake: *** [Makefile:101: all] Terminated
+Terminated
+Resume after execution time limit; same matrix options; parallel build only.
+Internal ctest changing into directory: /tmp/6d-resume-mbap
+Test project /tmp/6d-resume-mbap
+    Start 1: protocol
+1/5 Test #1: protocol .........................   Passed    0.06 sec
+    Start 2: rtu
+2/5 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: mbap
+3/5 Test #3: mbap .............................   Passed    0.01 sec
+    Start 4: tcp_loopback
+4/5 Test #4: tcp_loopback .....................   Passed    0.01 sec
+    Start 5: tcp_fault
+5/5 Test #5: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.10 sec
+clang mbap PASS
+Internal ctest changing into directory: /tmp/6d-resume-readonly
+Test project /tmp/6d-resume-readonly
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.17 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.27 sec
+clang readonly PASS
+Internal ctest changing into directory: /tmp/6d-resume-writeonly
+Test project /tmp/6d-resume-writeonly
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.19 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.01 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.26 sec
+clang writeonly PASS
+Internal ctest changing into directory: /tmp/6d-resume-nofc
+Test project /tmp/6d-resume-nofc
+    Start 1: protocol
+1/7 Test #1: protocol .........................   Passed    0.17 sec
+    Start 2: rtu
+2/7 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/7 Test #3: rtu_port .........................   Passed    0.02 sec
+    Start 4: mbap
+4/7 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/7 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/7 Test #6: mixed_transports .................   Passed    0.01 sec
+    Start 7: tcp_fault
+7/7 Test #7: tcp_fault ........................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =   0.25 sec
+clang nofc PASS
+All 16 configurations completed; resumed command exit: 0
