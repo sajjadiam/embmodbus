@@ -4,7 +4,7 @@ A portable, non-blocking Modbus Client & Server library for embedded systems, wr
 
 ## Project status
 
-Architecture and Server-first public headers approved. Phase 2 implements and host-tests the three CRC backends and register-function PDU core. The public server lifecycle, RTU/MBAP framers, actual TCP adapter, and Client are not implemented yet; no complete protocol conformance or hardware validation is claimed. See [Phase 0](docs/phase-0-contract.md), [Phase 1](docs/phase-1-contract.md), and [Phase 2 results](docs/phase-2-report.md).
+Architecture and Server-first public headers approved. Phase 2 implements and host-tests the three CRC backends and register-function PDU core. Phase 3 implements RTU framing and the portable RTU Server lifecycle, with host tests of ordered timing events and transport backpressure. Hardware ports, MBAP/TCP lifecycle and Client are still pending; no complete protocol conformance or physical-layer validation is claimed. See [Phase 0](docs/phase-0-contract.md), [Phase 1](docs/phase-1-contract.md), [Phase 2 results](docs/phase-2-report.md), and [Phase 3 results](docs/phase-3-report.md).
 
 ## Design goals
 
