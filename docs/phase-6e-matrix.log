@@ -1,0 +1,350 @@
+gcc (Debian 14.2.0-19) 14.2.0
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+Baseline: 1fd5a4d97441bfdf7f73d820922f30b5084d7a9e
+dd21dd77694808c32b50a9b08c5a3eb048da992c
+0f10c61e6985cbc039d49841d0674647a335c94a
+Internal ctest changing into directory: /tmp/tmp.TN1ttTbpbg/gcc-bit
+Test project /tmp/tmp.TN1ttTbpbg/gcc-bit
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.19 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.31 sec
+gcc bit PASS
+Internal ctest changing into directory: /tmp/tmp.TN1ttTbpbg/gcc-nibble
+Test project /tmp/tmp.TN1ttTbpbg/gcc-nibble
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.12 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.02 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.02 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.03 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.27 sec
+gcc nibble PASS
+Internal ctest changing into directory: /tmp/tmp.TN1ttTbpbg/gcc-byte
+Test project /tmp/tmp.TN1ttTbpbg/gcc-byte
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.12 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.06 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.24 sec
+gcc byte PASS
+Internal ctest changing into directory: /tmp/tmp.TN1ttTbpbg/gcc-rtu
+Test project /tmp/tmp.TN1ttTbpbg/gcc-rtu
+    Start 1: protocol
+1/4 Test #1: protocol .........................   Passed    0.19 sec
+    Start 2: rtu
+2/4 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/4 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/4 Test #4: mbap .............................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.22 sec
+gcc rtu PASS
+Internal ctest changing into directory: /tmp/tmp.GXPXJxyNC4/gcc-mbap
+Test project /tmp/tmp.GXPXJxyNC4/gcc-mbap
+    Start 1: protocol
+1/6 Test #1: protocol .........................   Passed    0.05 sec
+    Start 2: rtu
+2/6 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: mbap
+3/6 Test #3: mbap .............................   Passed    0.01 sec
+    Start 4: tcp_loopback
+4/6 Test #4: tcp_loopback .....................   Passed    0.01 sec
+    Start 5: tcp_fault
+5/6 Test #5: tcp_fault ........................   Passed    0.01 sec
+    Start 6: usb_binding_model
+6/6 Test #6: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   0.09 sec
+gcc mbap PASS
+Internal ctest changing into directory: /tmp/tmp.GXPXJxyNC4/gcc-readonly
+Test project /tmp/tmp.GXPXJxyNC4/gcc-readonly
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.18 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.29 sec
+gcc readonly PASS
+Internal ctest changing into directory: /tmp/tmp.GXPXJxyNC4/gcc-writeonly
+Test project /tmp/tmp.GXPXJxyNC4/gcc-writeonly
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.19 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.02 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.01 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.02 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.30 sec
+gcc writeonly PASS
+Internal ctest changing into directory: /tmp/tmp.GXPXJxyNC4/gcc-nofc
+Test project /tmp/tmp.GXPXJxyNC4/gcc-nofc
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.27 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.01 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.34 sec
+gcc nofc PASS
+Internal ctest changing into directory: /tmp/tmp.UptLZOKz6q/clang-bit
+Test project /tmp/tmp.UptLZOKz6q/clang-bit
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.18 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.29 sec
+clang bit PASS
+Internal ctest changing into directory: /tmp/tmp.UptLZOKz6q/clang-nibble
+Test project /tmp/tmp.UptLZOKz6q/clang-nibble
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.16 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.27 sec
+clang nibble PASS
+Internal ctest changing into directory: /tmp/tmp.UptLZOKz6q/clang-byte
+Test project /tmp/tmp.UptLZOKz6q/clang-byte
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.15 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.27 sec
+clang byte PASS
+Internal ctest changing into directory: /tmp/tmp.UptLZOKz6q/clang-rtu
+Test project /tmp/tmp.UptLZOKz6q/clang-rtu
+    Start 1: protocol
+1/4 Test #1: protocol .........................   Passed    0.18 sec
+    Start 2: rtu
+2/4 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/4 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/4 Test #4: mbap .............................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.21 sec
+clang rtu PASS
+Internal ctest changing into directory: /tmp/tmp.DqNQM8BsSa/clang-mbap
+Test project /tmp/tmp.DqNQM8BsSa/clang-mbap
+    Start 1: protocol
+1/6 Test #1: protocol .........................   Passed    0.06 sec
+    Start 2: rtu
+2/6 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: mbap
+3/6 Test #3: mbap .............................   Passed    0.01 sec
+    Start 4: tcp_loopback
+4/6 Test #4: tcp_loopback .....................   Passed    0.01 sec
+    Start 5: tcp_fault
+5/6 Test #5: tcp_fault ........................   Passed    0.01 sec
+    Start 6: usb_binding_model
+6/6 Test #6: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   0.11 sec
+clang mbap PASS
+Internal ctest changing into directory: /tmp/tmp.DqNQM8BsSa/clang-readonly
+Test project /tmp/tmp.DqNQM8BsSa/clang-readonly
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.18 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.05 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.29 sec
+clang readonly PASS
+Internal ctest changing into directory: /tmp/tmp.DqNQM8BsSa/clang-writeonly
+Test project /tmp/tmp.DqNQM8BsSa/clang-writeonly
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.18 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.01 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.25 sec
+clang writeonly PASS
+Internal ctest changing into directory: /tmp/tmp.DqNQM8BsSa/clang-nofc
+Test project /tmp/tmp.DqNQM8BsSa/clang-nofc
+    Start 1: protocol
+1/8 Test #1: protocol .........................   Passed    0.18 sec
+    Start 2: rtu
+2/8 Test #2: rtu ..............................   Passed    0.01 sec
+    Start 3: rtu_port
+3/8 Test #3: rtu_port .........................   Passed    0.01 sec
+    Start 4: mbap
+4/8 Test #4: mbap .............................   Passed    0.01 sec
+    Start 5: tcp_loopback
+5/8 Test #5: tcp_loopback .....................   Passed    0.01 sec
+    Start 6: mixed_transports
+6/8 Test #6: mixed_transports .................   Passed    0.01 sec
+    Start 7: tcp_fault
+7/8 Test #7: tcp_fault ........................   Passed    0.01 sec
+    Start 8: usb_binding_model
+8/8 Test #8: usb_binding_model ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   0.25 sec
+clang nofc PASS
+Matrix final batch exit: 0

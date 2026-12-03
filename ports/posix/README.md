@@ -46,3 +46,6 @@ owner clock, and preserve TX ownership through USB completion. Packet boundaries
 are not ADU boundaries. On invalid MBAP header/timeout, fence old RX/TX and wait
 for an explicit stream/session reset before calling `embmodbus_reset()`. USB
 MBAP is project-specific; it is not standard Modbus TCP and is not a USB driver.
+
+See the [USB MBAP binding contract](../usb/README.md) for session fencing and
+endpoint ownership requirements.
