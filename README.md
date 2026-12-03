@@ -1,10 +1,10 @@
 # embmodbus
 
-A portable, non-blocking Modbus server library for embedded systems, written in C11.
+A portable, non-blocking Modbus Client & Server library for embedded systems, written in C11. Development is Server-first.
 
 ## Project status
 
-Early design stage. This repository currently contains documentation only. No implementation, public API, protocol conformance, or hardware validation is available yet.
+Architecture and Server-first public header design approved. No library implementation, protocol conformance, or hardware validation is available yet. See [Phase 0](docs/phase-0-contract.md) and [Phase 1](docs/phase-1-contract.md).
 
 ## Design goals
 
@@ -34,17 +34,19 @@ Initial server function codes:
 | 6 | `0x06` | Write Single Register |
 | 16 | `0x10` | Write Multiple Registers |
 
-Client functionality is outside the initial scope.
+Client is part of the planned architecture and will be developed after the Server milestone is validated. No Client API or implementation is available yet.
 
 ## Planned architecture
 
-- **Modbus core:** PDU validation, function dispatch, response and exception generation.
+- **Shared protocol core:** PDU codecs, common validation and wire helpers.
+- **Server:** request dispatch, data model access and response generation.
+- **Client (future):** request generation, response validation and transaction management; independent role context.
 - **RTU framer:** addressing, CRC, frame boundaries, and timing.
 - **MBAP framer:** header validation, stream parsing, and transaction identifiers.
 - **Transport adapters:** non-blocking I/O, buffer ownership, backpressure, and transport lifecycle.
 - **Data model interface:** application-defined register access, consistent reads, and full write validation before commit.
 
-Public API and memory and execution contracts will be reviewed before implementation.
+Server-first public headers and memory, execution and transport contracts are approved for implementation; later API changes require review.
 
 ## Validation plan
 

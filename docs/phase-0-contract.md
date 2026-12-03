@@ -1,7 +1,7 @@
 # Phase 0 — Requirements and Architecture Contract
 
-Status: project baseline for Phase 1 design; no public API or implementation approved by this document.
-Scope: portable embedded Modbus server library, not a Cortex-M0+ or STM32-specific library.
+Status: Phase 0 baseline, amended at Phase 1 approval. See [Phase 1 contract](phase-1-contract.md) for the approved Server-first design and future Client architecture.
+Scope: portable embedded Modbus Client & Server library, developed Server-first, not a Cortex-M0+ or STM32-specific library.
 
 ## 1. References and evidence
 
@@ -19,7 +19,7 @@ The official index and indexed Application/Serial excerpts were checked. Full PD
 - CPU, endianness, pointer width, alignment, interrupt model and OS independent core. No assumption of native 16/32-bit atomic access, lock-free atomics, compiler extensions, or little endian.
 - Target bare metal, RTOS and embedded OS environments, including ARM, RISC-V, Xtensa, AVR, MSP430, compatible PIC toolchains and host platforms. These are portability goals, not verified support claims.
 - STM32G0B1CBT6 USART5/RS485 is an initial hardware validation target only. MCU errata, board schematics and transceiver timing belong to its port.
-- Initial release: Server, RTU and native Modbus TCP; MBAP over USB CDC is a separate project-specific byte-stream binding. Client, full gateway routing, ASCII and Modbus Security/TLS remain outside the initial implementation scope. Do not equate MBAP over USB or RTU over TCP with standard Modbus TCP.
+- Initial release: Server, RTU and native Modbus TCP; MBAP over USB CDC is a separate project-specific byte-stream binding. Client is an explicit architectural requirement and a dedicated later implementation milestone after Server verification. Full gateway routing, ASCII and Modbus Security/TLS remain outside the current plan. Do not equate MBAP over USB or RTU over TCP with standard Modbus TCP.
 - Core initially supports FC03, FC04, FC06 and FC16 (0x10). Preserve extension paths for FC01/02/05/15/22/23 and device identification; no promise of every public function code in v1.
 - No malloc/calloc/realloc/free, mutable global core state, VLA, recursion, blocking I/O, busy waits, or packed-struct wire decoding. Use explicit caller-owned contexts and bytewise encoding with checked arithmetic.
 
@@ -123,4 +123,4 @@ Implementation sequence: CRC/PDU -> RTU framing with fake clock -> initial RS485
 
 Host GCC/Clang C11 strict warnings, ASan/UBSan, fuzz and regression tests. Cover CRC all variants, disabled-feature builds, RTU-only, MBAP-only/TCP and combined builds, PDU limits and errors, wraparound, fragmented/coalesced ADUs, partial TX, disconnect/reset, no duplicate write, multi-instance and connection isolation. Compare CRC variants against independent reference; measure code size and timing on representative targets. Include cross-builds for multiple CPU families as toolchains become available, including initial Cortex-M0+ and at least one other architecture. Test native TCP with an independent client and real socket; test physical RTU timing with instruments on first board. Do not equate host tests to hardware or formal conformance.
 
-Open items: complete primary-document page review and traceability; full comparison of existing libraries and licenses; final configuration names, API/ABI, timestamp precision and exception mapping; STM32 USART5/errata and actual board/transceiver; library license; actual compiler and hardware validation. No source code or final public headers introduced at this stage.
+Open items: complete primary-document page review and traceability; full comparison of existing libraries and licenses; final configuration names, API/ABI, timestamp precision and exception mapping; STM32 USART5/errata and actual board/transceiver; library license; actual compiler and hardware validation. No source code or public headers were introduced in Phase 0. Phase 1 approval records the Server-first public headers and future Client contract separately.

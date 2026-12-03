@@ -1,0 +1,51 @@
+# Phase 1 — Server-first, Client-ready architecture and public API contract (approved)
+
+Baseline: sajjadiam/embmodbus commit ba1f3ced12c6901f5a5f5efda716aa96052e4f39.
+Approved for implementation by the project owner. This is a design baseline, not an implementation or conformance claim. The current headers describe the Server-first API. Phase 0 and README are reconciled in the same commit; Client API and implementation remain deferred.
+
+## Decisions
+
+- One caller-allocated context per RTU link or MBAP connection/session; one serialized owner. No dynamic allocation, hidden payload arrays, or core dependencies on platform headers.
+- Two public headers for the Server-first milestone; internal PDU, CRC, RTU and MBAP modules. TCP adapter is outside the core and is still a required real TCP deliverable. See the role architecture below for the future Client module and common protocol boundaries.
+- One outstanding request per instance. Feed consumes at most 260 bytes and stops at one complete ADU. Service executes at most one request, including at most one data-model operation. Callbacks are bounded, synchronous and cannot reenter the instance. Adapter owns scheduling fairness and RX queueing.
+- Caller RX storage at least 256 bytes RTU or 260 bytes MBAP. The transport reserves exactly enough capacity for the larger of the normal response and exception. Read into a checked byte view directly in TX (pre-cleared to avoid leaking stale bytes); write from a checked const byte view in RX. No native uint16_t pointer alias on wire bytes. A successful read must fill all requested values. FC06 and FC16 share a block-write callback; the whole write either commits or has no side effects. Core checks PDU shape and ranges; application handles register existence, permissions, coherent snapshot and atomic commit. Model results map to success, exception 02 (address) or 04 (failure). Exception 03 is for protocol-invalid values/structure. No application callback WAIT in this draft; applications must arrange bounded arbitration before service if needed.
+- For unicast, reserve -> application operation -> construct response -> publish. No WAIT after commit. Publish consumes the reservation even on fault; the adapter owns cancellation/lifetime. Latch session fault on lost session/transport failure; never repeat a committed request. This is not a guarantee against externally retried requests. Broadcast bypasses TX and executes valid writes only.
+- RTU timing events are based on actual wire silence, not RX-complete timestamps alone. The adapter emits ordered GAP_15 and GAP_35 events, including initial idle; the framer interprets them. Contiguous chunks may not span a gap event. A new character after GAP_15 but before GAP_35 invalidates the frame. The adapter must account for timer quantization and receive-in-progress races, including a start bit before GAP_35 with RX completion afterwards. When backpressured, the physical serial stream cannot be paused: bounded port queues may overflow; explicitly report RX_FAULT and resynchronize without executing truncated data. Discarding an uncommitted pending RTU request on RX_FAULT is a conservative proposed policy.
+- MBAP validates PID=0 and length 2..254; malformed header latches fault. Timeout is total assembly time from first accepted byte using a modulo-2^32 microsecond clock; this is a project policy, not a normative TCP timeout. Adapter service/queue latency must be bounded separately. Timeout range 1..INT32_MAX us, clock observations less than 2^31 us apart. Adapter closes/reinitializes TCP or explicitly resets USB; fence old session RX/TX before reset. Direct server accepts all Unit IDs and echoes them (including 0; never RTU broadcast); gateway routing is out of scope. One instance per connection means transaction IDs are never global routing keys.
+- Configuration macros are build-wide; RTU/MBAP mode is runtime per instance. Public storage layout is deliberately not ABI-stable; recompile all objects after configuration changes. TCP switch controls adapter/build selection, not socket code in the core. Platform support remains a verification goal.
+
+## Role architecture and future Client contract
+
+The library architecture includes both Server and Client (formerly Slave and Master in serial specifications). Server implementation comes first; Client API, state and implementation are deferred until the Server is validated. Do not introduce placeholder APIs, inactive context storage or feature flags that misleadingly claim Client support now.
+
+### Module boundaries
+
+- Shared protocol layer: bytewise codecs, wire constants, checked arithmetic, CRC16/MODBUS, RTU and MBAP framing (RX and TX), and genuinely common PDU field validation. Framing returns neutral ADU metadata and payload views; it must not assume a received PDU is a request, that the Unit ID is the local server address, or that a received RTU address 0 necessarily triggers a write. Role-specific address filtering, broadcast policy and request/response semantics are applied above framing. A server-only implementation may keep these internal contracts private.
+- Server: request validation/dispatch, register data model, write admission and response generation. The existing public context and APIs describe this role only; do not extend them into a combined runtime role union.
+- Future Client: request construction, per-transaction context, response validation, completion and timeout policy. Proposed independent embmodbus_client_t and embmodbus_client_* API, reviewed when its implementation starts. No final signatures or context sizes are fixed here.
+- Shared transport: RX feed and TX reserve/publish/abort ownership. Client additionally needs bounded TX progress/completion or failure notification (especially physical RTU TX complete), with separate admission/send/response deadlines or clearly defined equivalent semantics. The existing Server-only transport callbacks do not guarantee this; design the Client extension when developing the Client without breaking Server contracts. Adapter owns session/connect lifecycle and bus arbitration.
+- Separate contexts per role and link/session; both roles may coexist in one firmware. An RTU bus has only one active initiating Client/master. Do not infer simultaneous Client and Server access to the same physical bus or concurrent access to a shared transport from compile-time role support.
+
+### Future build configuration
+
+Proposed EMBMODBUS_CFG_ENABLE_SERVER=1 and EMBMODBUS_CFG_ENABLE_CLIENT=0. When implemented, either role or both can be compiled; both disabled is invalid for a role build. Disabled-role code and role-specific storage must be absent. RTU, MBAP, TCP, CRC and applicable FC flags remain orthogonal. No role macros are added to the current headers until they have actual build semantics.
+
+### Future transaction behavior
+
+- Initial Client functions: FC03, FC04, FC06, FC16; RTU and standard TCP plus project-specific USB MBAP. One outstanding request per RTU bus; allow one initially per MBAP connection, with a possible bounded extension to multiple pending transactions. Independent connections have independent transaction contexts.
+- TCP Transaction Identifier unique among live requests on its connection. Discard unmatched responses; prevent stale response association on timeout, ID reuse and connection reset. Define response Unit ID policy (direct vs routed target) and check function, exception format, length, byte count and echoed fields against the original request before completion. No automatic replay of writes after ambiguous transmission or response failure.
+- RTU broadcast is write-only, completes without a response after TX completion and the required turnaround wait; do not treat lack of reply as timeout. Late RTU responses can be ambiguous because there is no TID; explicitly define quiet/recovery policy before accepting a new transaction. No exactly-once guarantee.
+- Use caller-owned request/result storage, explicit lifetime, bounded service and exactly one local terminal notification per admitted transaction. Distinguish wire exception, local timeout, transport failure and ambiguous remote write outcome. TCP response timeout is application/transport dependent; no universal standard response deadline. Retry and polling policy remain in the application by default.
+- Client validation: independent peer interoperability, exception and malformed response handling, unmatched/late TIDs, timeout and session reset, RTU broadcast turnaround, TX backpressure and partial send, no silent write replay, role-specific builds and simultaneous roles on independent links.
+
+### Roadmap adjustment
+
+Complete and verify the Server milestone first, then add a dedicated Client design/implementation and verification phase (proposed Phase 8). Gateway routing, ASCII and TLS remain outside the current plan; Client support alone is not a gateway implementation.
+
+## Evidence and limits
+
+Application Protocol V1.1b3 sections 6.3, 6.6 and TCP guide V1.0b sections 3.1.3, 4.4.1.3, 4.4.2 (indexed excerpts checked). The TCP guide describes exception 06 on exhausted server transaction admission; this design instead applies bounded input backpressure before admitting a request, and does not map a TX reservation WAIT to a Modbus exception. For the role revision, the TCP guide PDF pages 7, 23 and 25 were directly inspected (Figure 4, transaction scope and timeout guidance); page 24 confirmation handling and Serial Line V1.02 single-master rules were checked via indexed excerpts. Full page-by-page standards review is still incomplete, and direct Serial Line PDF retrieval failed. Sources: https://www.modbus.org/modbus-specifications and https://www.modbus.org/file/secure/messagingimplementationguide.pdf
+
+Header syntax checks only: GCC and Clang C11 with strict warnings, three CRC modes, RTU-only, MBAP-only, diagnostics/write-disabled, plus expected invalid configuration rejection. No library source, link, protocol test, hardware test or benchmark exists in this draft.
+
+The role revision changes this review document only; both Server-first headers are byte-for-byte unchanged. No Client implementation, build flag, syntax check for a Client API, or protocol test is claimed.
