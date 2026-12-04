@@ -147,3 +147,36 @@ if(BUILD_TESTING AND EMBMODBUS_ENABLE_MBAP)
     embmodbus_strict(test_usb_binding)
     add_test(NAME usb_binding_model COMMAND test_usb_binding)
 endif()
+
+# Host-only fuzz targets; never instrument or alter the ordinary library.
+option(EMBMODBUS_BUILD_FUZZERS "Build isolated Clang/libFuzzer harnesses" OFF)
+if(EMBMODBUS_BUILD_FUZZERS)
+    if(CMAKE_CROSSCOMPILING OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR
+       NOT CMAKE_C_COMPILER_ID STREQUAL "Clang")
+        message(FATAL_ERROR "Fuzz targets require native Linux Clang with libFuzzer")
+    endif()
+    if(NOT EMBMODBUS_ENABLE_RTU)
+        message(FATAL_ERROR "The initial CRC fuzz target requires RTU")
+    endif()
+    get_target_property(fuzz_sources embmodbus_protocol SOURCES)
+    get_target_property(fuzz_definitions embmodbus_protocol COMPILE_DEFINITIONS)
+    add_library(embmodbus_fuzz_core STATIC EXCLUDE_FROM_ALL ${fuzz_sources})
+    target_include_directories(embmodbus_fuzz_core PUBLIC include PRIVATE src)
+    target_compile_definitions(embmodbus_fuzz_core PUBLIC ${fuzz_definitions})
+    embmodbus_strict(embmodbus_fuzz_core)
+    target_compile_options(embmodbus_fuzz_core PRIVATE
+        -O1 -g -fsanitize=fuzzer-no-link,address,undefined
+        -fno-sanitize-recover=all -fno-omit-frame-pointer)
+
+    function(embmodbus_fuzz_target name source)
+        add_executable(${name} EXCLUDE_FROM_ALL ${source})
+        target_include_directories(${name} PRIVATE src)
+        target_link_libraries(${name} PRIVATE embmodbus_fuzz_core)
+        embmodbus_strict(${name})
+        target_compile_options(${name} PRIVATE
+            -O1 -g -fsanitize=fuzzer-no-link,address,undefined
+            -fno-sanitize-recover=all -fno-omit-frame-pointer)
+        target_link_options(${name} PRIVATE -fsanitize=fuzzer,address,undefined)
+    endfunction()
+    embmodbus_fuzz_target(fuzz_crc tests/fuzz/fuzz_crc.c)
+endif()
