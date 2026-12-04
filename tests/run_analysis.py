@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from coverage_policy import PDU, llvm_gap_lines, meets_gate
+
 
 SOURCES = (
     "src/embmodbus_crc.c",
@@ -135,7 +137,7 @@ def llvm_tools(build: Path) -> tuple[str, str]:
     return tools[0], tools[1]
 
 
-def llvm_data(root: Path, build: Path, profdata: str, cov: str) -> dict:
+def llvm_data(root: Path, build: Path, profdata: str, cov: str) -> tuple[dict, dict[str, set[int]]]:
     profiles = sorted(str(p) for p in build.glob("*.profraw"))
     if not profiles:
         raise RuntimeError("missing LLVM raw profiles")
@@ -161,6 +163,7 @@ def llvm_data(root: Path, build: Path, profdata: str, cov: str) -> dict:
             data[name] = (lines["covered"], lines["count"],
                           branches["covered"], branches["count"])
     # Use LLVM's own line-count rendering for uncovered source locations.
+    missed_by_file: dict[str, set[int]] = {}
     for name in SOURCES:
         show = [cov, "show", f"-instr-profile={merged}", "-show-line-counts",
                 "-show-instantiations=false", "-use-color=false", binaries[0]]
@@ -173,10 +176,11 @@ def llvm_data(root: Path, build: Path, profdata: str, cov: str) -> dict:
             if match:
                 missed.append(match[1])
         print(f"LLVM_MISSED_LINES {name}: " + ",".join(missed))
-    return data
+        missed_by_file[name] = {int(n) for n in missed}
+    return data, missed_by_file
 
 
-def summarize(data: dict, compiler: str, crc: int) -> None:
+def summarize(data: dict, compiler: str, crc: int, gap_lines: set[int]) -> bool:
     if set(data) != set(SOURCES) or any(row[1] == 0 for row in data.values()):
         raise RuntimeError("incomplete coverage scope")
     print(f"COVERAGE compiler={compiler} crc={crc} (production .c files only)")
@@ -188,8 +192,16 @@ def summarize(data: dict, compiler: str, crc: int) -> None:
         raise RuntimeError("branch coverage missing")
     print(f"COVERAGE_TOTAL lines={lc}/{lt} ({100 * lc / lt:.2f}%) "
           f"branches={bc}/{bt} ({100 * bc / bt:.2f}%)")
-    print("COVERAGE_TARGET " + ("MET" if 100 * lc >= 95 * lt and 100 * bc >= 90 * bt
-                               else "NOT_MET (baseline measurement only)"))
+    print("COVERAGE_TARGET " + ("MET" if meets_gate(lc, lt, bc, bt) else "NOT_MET (raw)"))
+    if compiler == "clang":
+        print(f"LLVM_NONEXECUTABLE_GAP_LINES {PDU}: "
+              + ",".join(str(n) for n in sorted(gap_lines)))
+        adjusted = lt - len(gap_lines)
+        print(f"LLVM_EXECUTABLE_LINE_COVERAGE lines={lc}/{adjusted} "
+              f"({100 * lc / adjusted:.2f}%)")
+    passed = meets_gate(lc, lt, bc, bt, len(gap_lines))
+    print("COVERAGE_GATE " + ("PASS" if passed else "FAIL"))
+    return passed
 
 
 def main() -> int:
@@ -222,12 +234,16 @@ def main() -> int:
         env = dict(os.environ, LLVM_PROFILE_FILE=str(build / "%p-%m.profraw"))
         run(["ctest", "--test-dir", str(build), "--output-on-failure",
              "--timeout", "30", "--no-tests=error"], root, env=env)
-        data = (gcov_data(root, units, build) if compiler == "gcc" else
-                llvm_data(root, build, profdata, cov))
-        summarize(data, compiler, args.crc)
+        gap_lines: set[int] = set()
+        if compiler == "gcc":
+            data = gcov_data(root, units, build)
+        else:
+            data, missed = llvm_data(root, build, profdata, cov)
+            gap_lines = llvm_gap_lines(root, data, missed)
+        coverage_passed = summarize(data, compiler, args.crc, gap_lines)
         failures = analyze(units, compiler, build)
         print(f"ANALYZER_TOTAL translation_units={len(units)} findings_or_errors={failures}")
-        return int(failures != 0)
+        return int(failures != 0 or not coverage_passed)
 
 
 if __name__ == "__main__":

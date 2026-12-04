@@ -26,5 +26,7 @@ jobs:
           ${{ matrix.compiler }} --version
           cmake --version
           python3 --version
+      - name: Coverage policy unit tests
+        run: python3 tests/test_coverage_policy.py -v
       - name: Production coverage and static analysis
         run: python3 tests/run_analysis.py "${{ matrix.compiler }}" "${{ matrix.crc }}"
