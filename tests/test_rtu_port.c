@@ -306,6 +306,64 @@ static void test_overflow_before_admission(void)
     assert(embmodbus_port_service(&f.port, 3u, 16u) == EMBMODBUS_OK);
 }
 
+/* A hardware RX fault discards the damaged epoch before admission. */
+static void test_uart_fault(void)
+{
+    fixture_t f;
+    init(&f);
+    assert(embmodbus_port_rx_event(&f.port, 1u));
+    assert(embmodbus_port_rx_event(&f.port, 6u));
+    assert(embmodbus_port_rx_event(&f.port, EMBMODBUS_PORT_RX_FAULT));
+    assert(embmodbus_port_service(&f.port, 0u, 16u) == EMBMODBUS_FRAME_ERROR);
+    assert(f.starts == 0u && f.writes == 0u);
+    queue_write(&f, 1u);
+    assert(embmodbus_port_service(&f.port, 1u, 16u) == EMBMODBUS_OK);
+    assert(f.starts == 0u && f.writes == 0u);
+    queue_write(&f, 1u);
+    assert(embmodbus_port_service(&f.port, 2u, 16u) == EMBMODBUS_OK);
+    assert(f.starts == 1u && f.writes == enabled_writes());
+    f.completion = EMBMODBUS_OK;
+    assert(embmodbus_port_service(&f.port, 3u, 16u) == EMBMODBUS_OK);
+}
+
+/* RX overflow after initial inspection must prevent the next token pop. */
+static void test_overflow_before_pop(void)
+{
+    fixture_t f;
+    init(&f);
+    f.overflow_after_unlocks = 1u;
+    assert(embmodbus_port_service(&f.port, 0u, 16u) == EMBMODBUS_OK);
+    assert(f.overflow_after_unlocks == 0u && f.starts == 0u && f.writes == 0u);
+    assert(embmodbus_port_service(&f.port, 1u, 16u) == EMBMODBUS_FRAME_ERROR);
+    assert(embmodbus_port_rx_event(&f.port, EMBMODBUS_PORT_GAP35));
+    assert(embmodbus_port_service(&f.port, 2u, 16u) == EMBMODBUS_OK);
+    queue_write(&f, 1u);
+    assert(embmodbus_port_service(&f.port, 3u, 16u) == EMBMODBUS_OK);
+    assert(f.starts == 1u && f.writes == enabled_writes());
+    f.completion = EMBMODBUS_OK;
+    assert(embmodbus_port_service(&f.port, 4u, 16u) == EMBMODBUS_OK);
+}
+
+/* Overflow after pending inspection must prevent unicast reservation. */
+static void test_overflow_at_reserve(void)
+{
+    fixture_t f;
+    init(&f);
+    queue_write(&f, 1u);
+    /* Initial check, ten pops, then the pending overflow check. */
+    f.overflow_after_unlocks = 12u;
+    assert(embmodbus_port_service(&f.port, 0u, 16u) == EMBMODBUS_TRANSPORT_FAULT);
+    assert(f.overflow_after_unlocks == 0u && f.starts == 0u && f.writes == 0u);
+    assert(embmodbus_port_reset(&f.port) == EMBMODBUS_OK);
+    assert(embmodbus_port_rx_event(&f.port, EMBMODBUS_PORT_GAP35));
+    assert(embmodbus_port_service(&f.port, 1u, 16u) == EMBMODBUS_OK);
+    queue_write(&f, 1u);
+    assert(embmodbus_port_service(&f.port, 2u, 16u) == EMBMODBUS_OK);
+    assert(f.starts == 1u && f.writes == enabled_writes());
+    f.completion = EMBMODBUS_OK;
+    assert(embmodbus_port_service(&f.port, 3u, 16u) == EMBMODBUS_OK);
+}
+
 #endif
 
 int main(void)
@@ -318,6 +376,9 @@ int main(void)
     test_invalid_completion();
     test_port_guards();
     test_overflow_before_admission();
+    test_uart_fault();
+    test_overflow_before_pop();
+    test_overflow_at_reserve();
     puts("RTU reference port tests passed");
 #else
     puts("RTU reference port disabled");

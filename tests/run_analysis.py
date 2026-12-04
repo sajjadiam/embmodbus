@@ -160,6 +160,19 @@ def llvm_data(root: Path, build: Path, profdata: str, cov: str) -> dict:
             branches = entry["summary"]["branches"]
             data[name] = (lines["covered"], lines["count"],
                           branches["covered"], branches["count"])
+    # Use LLVM's own line-count rendering for uncovered source locations.
+    for name in SOURCES:
+        show = [cov, "show", f"-instr-profile={merged}", "-show-line-counts",
+                "-show-instantiations=false", "-use-color=false", binaries[0]]
+        show.extend(f"-object={p}" for p in binaries[1:])
+        show.append(str(root / name))
+        report = capture(show, build)
+        missed = []
+        for line in report.splitlines():
+            match = re.match(r"^\s*(\d+)\s*\|\s*0\s*\|", line)
+            if match:
+                missed.append(match[1])
+        print(f"LLVM_MISSED_LINES {name}: " + ",".join(missed))
     return data
 
 

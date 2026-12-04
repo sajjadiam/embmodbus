@@ -27,6 +27,7 @@ typedef struct {
     embmodbus_status_t publish_status;
     embmodbus_model_result_t model_result;
     bool short_buffer;
+    bool null_buffer;
     bool held;
     uint32_t now;
 } fixture_t;
@@ -43,7 +44,7 @@ static embmodbus_status_t reserve(void *user, size_t required, embmodbus_tx_t *t
     f->required = required;
     assert(required <= sizeof f->tx);
     f->held = true;
-    *tx = (embmodbus_tx_t){f->tx, f->short_buffer ? required - 1u : required, f};
+    *tx = (embmodbus_tx_t){f->null_buffer ? NULL : f->tx, f->short_buffer ? required - 1u : required, f};
     return EMBMODBUS_OK;
 }
 
@@ -422,6 +423,52 @@ static void test_api_guards(void)
 #endif
 }
 
+/* Verify broadcast FC16 and malformed broadcast remain response-free. */
+static void test_broadcast_multiple(void)
+{
+    fixture_t f;
+    setup(&f, 1u);
+    idle(&f);
+    uint8_t pdu[] = {0x10u, 0u, 0u, 0u, 1u, 2u, 0x56u, 0x78u};
+    uint8_t adu[11];
+    size_t n = frame(adu, 0u, pdu, sizeof pdu);
+    request(&f, adu, n, 4u);
+    assert(embmodbus_service(&f.server, f.now) == EMBMODBUS_OK);
+    assert(f.writes == (unsigned)EMBMODBUS_CFG_ENABLE_FC16);
+    assert(f.value == (EMBMODBUS_CFG_ENABLE_FC16 ? 0x5678u : 0x1234u));
+    pdu[5] = 4u;
+    n = frame(adu, 0u, pdu, sizeof pdu);
+    request(&f, adu, n, 4u);
+    assert(embmodbus_service(&f.server, f.now) == EMBMODBUS_OK);
+    assert(f.writes == (unsigned)EMBMODBUS_CFG_ENABLE_FC16);
+    assert(f.reserves == 0u && f.publishes == 0u && f.aborts == 0u && f.reads == 0u);
+}
+
+/* Invalid successful reservation must abort before any application action. */
+static void test_null_reservation(void)
+{
+    fixture_t f;
+    setup(&f, 1u);
+    idle(&f);
+    const uint8_t pdu[] = {6u, 0u, 0u, 0x56u, 0x78u};
+    uint8_t adu[8];
+    const size_t n = frame(adu, 1u, pdu, sizeof pdu);
+    f.null_buffer = true;
+    request(&f, adu, n, 4u);
+    assert(embmodbus_service(&f.server, f.now) == EMBMODBUS_TRANSPORT_FAULT);
+    assert(f.reserves == 1u && f.aborts == 1u && !f.held);
+    assert(f.writes == 0u && f.publishes == 0u && f.value == 0x1234u);
+    assert(embmodbus_rtu_event(&f.server, EMBMODBUS_RTU_GAP_35) == EMBMODBUS_SESSION_LOST);
+    const embmodbus_feed_result_t rejected = feed(&f, adu, n);
+    assert(rejected.status == EMBMODBUS_SESSION_LOST && rejected.consumed == 0u);
+    assert(embmodbus_reset(&f.server) == EMBMODBUS_OK);
+    f.null_buffer = false;
+    idle(&f);
+    request(&f, adu, n, 4u);
+    assert(embmodbus_service(&f.server, f.now) == EMBMODBUS_OK);
+    assert(f.writes == (unsigned)EMBMODBUS_CFG_ENABLE_FC06 && f.publishes == 1u);
+}
+
 #endif
 
 int main(void)
@@ -433,6 +480,8 @@ int main(void)
     test_max_and_isolation();
     test_other_functions();
     test_api_guards();
+    test_broadcast_multiple();
+    test_null_reservation();
     puts("RTU lifecycle tests passed");
 #else
     puts("RTU disabled: lifecycle tests skipped");
