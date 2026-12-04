@@ -1,4 +1,4 @@
-# Phase 7B — Static analysis and coverage (verified baseline)
+# Phase 7B — Static analysis and coverage (verified acceptance)
 
 Baseline: 68d0f28fb0bca889b19df36ef5fdf5e1b984aceb.
 
@@ -19,8 +19,9 @@ maps through llvm-cov export. Both reports include only the seven named
 production C translation units, excluding tests and inline headers. Each
 uses integer covered/total counts and weighted totals. An absent TU,
 missing profile or incomplete measurement fails the script rather than
-silently improving coverage. The proposed 95% line / 90% branch targets are
-reported but are not yet CI gates, pending baseline review and gap closure.
+silently improving coverage. At baseline, the proposed 95% line / 90% branch targets were
+informational. The final gate and the narrow LLVM mapping adjustment are
+documented below.
 
 Replay the exact production compile database with coverage flags removed,
 using GCC -fanalyzer or Clang --analyze in each backend configuration.
@@ -44,7 +45,8 @@ a8141065269d6d49bf035b563b072d83b35fd05d.
 
 The candidate branch was used for actual remote production measurement
 and regression before fast-forwarding main. No API, header or runtime C
-changes. Phase 7B remains open for coverage-gap closure.
+changes. The baseline was followed by the coverage-gap closure and gate
+acceptance recorded below.
 
 ## Reproduce
 
@@ -125,9 +127,112 @@ candidate commit distinguishes the following categories:
 5. Linux EAGAIN/EWOULDBLOCK may alias; evaluate compiler-reported short
    circuit arcs separately from independent operational failure modes.
 
-Next: add reachable negative and recovery-path tests, rerun the six coverage
-cells and existing regression; compare integer counts against this baseline.
-Review residual defensive arcs and target feasibility before enabling a
-non-regression/threshold gate. No coverage exclusions have been applied.
+These were the baseline priorities. The subsequent work and final gate
+are recorded below. No coverage exclusions were applied to the baseline.
 This report records actual CI summaries, not a recreated full job log;
 the linked runs/jobs are the original evidence.
+
+## Coverage gap closure — Phase 7B.2
+
+The candidate branch added reachable negative and recovery tests to the
+existing protocol, RTU, MBAP, RTU-port and TCP-fault executables. Coverage
+includes public argument guards, missing application callbacks, invalid
+request metadata/function bytes, malformed FC16, UART fault, overflow
+before pop/before admission/at reservation, broadcast FC16, invalid
+successful TX reservation, and attach failures at F_GETFL, F_SETFL and
+SO_LINGER. No private core state was corrupted to inflate coverage.
+
+The first GCC-instrumented TCP test exposed an interaction between linker
+wrapping of fcntl and the gcov runtime's profile-file locks. The test
+wrapper was corrected to pass the supported lock commands with their
+struct flock pointer and restrict failure injection to the selected socket
+descriptor. The CMake probe now links all four wrapped functions
+(send, recv, fcntl, setsockopt). This was a harness defect, not an
+established production Modbus defect.
+
+Candidate 77e9e28159df9323ef183d7d527b81321e12feab passed
+[analysis Run 5](https://github.com/sajjadiam/embmodbus/actions/runs/47332991344)
+(6/6) and [host Run 7](https://github.com/sajjadiam/embmodbus/actions/runs/47332991444)
+(21/21). The LLVM raw line threshold remained unmet. Its missed-line report
+identified eight non-executable preprocessor directive lines in
+function_enabled() in src/embmodbus_pdu.c. All PDU executable lines in GCC
+and all PDU branches in both tools were covered.
+
+## Coverage policy — Phase 7B.3
+
+The LLVM source-based coverage documentation, in its Switch Statements
+section (https://clang.llvm.org/docs/SourceBasedCodeCoverage.html), describes
+uncovered regions between switch cases. Here the eight counted-but-uncovered
+lines are precisely the four #if / #endif pairs around the enabled function
+cases (source lines 20, 22, 23, 25, 26, 28, 29, 31).
+
+Keep raw line and branch counts visible and unchanged. For the LLVM gate
+only, subtract from the line denominator the verified missed directives
+from that exact source fragment. No executed-line numerator increase,
+branch adjustment, executable statement exclusion or defensive-path
+exclusion is allowed. tests/coverage_policy.py verifies that summary and
+show missed-line counts agree per file, the exact switch source fragment
+appears once, its case/default lines are not missed, and PDU branch
+coverage is complete. A changed fragment or missed PDU branch disables the
+adjustment; inconsistent reporting raises an error. The six policy unit
+tests exercise exact gap, changed source, uncovered case, uncovered branch,
+report mismatch and integer threshold boundaries.
+
+CI now enforces at least 95% line coverage (GCC raw or LLVM narrowly
+adjusted) and 90% branch coverage (raw for both), in each of the six
+compiler/CRC cells. These are engineering thresholds, not a standard's
+requirements, nor a monotonic non-regression guarantee above the floor.
+LLVM raw 95% is NOT met. The adjusted measure is not the native llvm-cov
+percentage and must always be distinguished from it.
+
+## Final remote acceptance — 2026-12-04
+
+Exact tested candidate: e3931cf96f3348f0bb11ee73768c10d2c1dba90a.
+
+- [Production Analysis Run 6](https://github.com/sajjadiam/embmodbus/actions/runs/47333888883):
+  6/6 successful jobs. All six logs checked for 8/8 CTest passes,
+  six policy unit tests, COVERAGE_GATE PASS and seven analyzer TUs
+  with zero reported findings/errors.
+- [Host Verification Run 8](https://github.com/sajjadiam/embmodbus/actions/runs/47333888882):
+  all 21 job conclusions successful (20 compiler/configuration cells
+  and one Doxygen job). Individual host logs were not all re-read.
+
+| Compiler | CRC | Raw lines | Gate lines | Raw branches | Job ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| GCC | bitwise | 660/687 (96.07%) | 660/687 (96.07%) | 531/571 (92.99%) | 145044196513 |
+| GCC | nibble | 659/686 (96.06%) | 659/686 (96.06%) | 527/567 (92.95%) | 145044196561 |
+| GCC | byte | 658/685 (96.06%) | 658/685 (96.06%) | 527/567 (92.95%) | 145044196361 |
+| Clang | bitwise | 883/933 (94.64%) | 883/925 (95.46%) | 544/584 (93.15%) | 145044196052 |
+| Clang | nibble | 879/929 (94.62%) | 879/921 (95.44%) | 540/580 (93.10%) | 145044196314 |
+| Clang | byte | 880/930 (94.62%) | 880/922 (95.44%) | 540/580 (93.10%) | 145044196258 |
+
+Final counts: 48 instrumented functional CTest invocations, 42 per-TU
+analyzer invocations, 36 coverage-policy unit-test invocations, all
+successful. These are repeated invocations across cells, not distinct
+test cases. The raw GCC bitwise branch gap fell from 124 to 40 arcs.
+The raw LLVM bitwise branch gap likewise fell from 124 to 40. Raw GCC
+line gap is 27; raw LLVM line gap is 50 (42 after the directive-only
+correction). Residual branches and executable lines remain in the
+denominator.
+
+The remaining reported gaps include defensive mode/state fallbacks,
+reservation/publish/abort invariants and platform-specific short circuit
+arcs such as the Linux EAGAIN/EWOULDBLOCK alias. The source contracts
+constrain their normal reachability; this is not a formal proof that every
+residual path is unreachable. No arbitrary private-state mutation was
+used. Any later evidence of a reachable defect must be addressed.
+
+## Closure
+
+Phase 7B is complete in its stated full-feature host scope, using the
+explicit gate metric above. All changed implementation files are confined
+to tests, CMake and the analysis workflow; production .c files and
+headers are unchanged. The final acceptance commit adds documentation
+only to the tested candidate. Static analysis is per-TU, not cross-TU,
+and zero reported findings is not a proof of absence of bugs. Inline
+header coverage, MC/DC, feature-disabled analysis coverage, hardware,
+real USB integration, independent interoperability, resource measurement,
+formal conformance and release readiness remain outside this acceptance.
+
+Next: Phase 7C, coverage-guided fuzzing with reproducible seeds and
+sanitizers, independent behavioral invariants and corpus/crash replay.
