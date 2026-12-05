@@ -1,0 +1,52 @@
+name: Cross architecture verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cross:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: avr
+            packages: gcc-avr avr-libc binutils-avr
+          - target: m0plus
+            packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+          - target: m4
+            packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+          - target: rv32
+            packages: gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
+          - target: arm-linux
+            packages: gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user
+          - target: rv64-linux
+            packages: gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
+          - target: s390x-linux
+            packages: gcc-s390x-linux-gnu libc6-dev-s390x-cross qemu-user
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install target toolchain
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $PACKAGES
+      - name: Build and verify target
+        run: bash tests/run_cross.sh "${{ matrix.target }}" "$RUNNER_TEMP/embmodbus-cross"
+      - name: Retain ELF and test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cross-${{ matrix.target }}
+          path: ${{ runner.temp }}/embmodbus-cross
+          if-no-files-found: warn
+          retention-days: 14
