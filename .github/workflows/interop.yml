@@ -1,0 +1,32 @@
+name: Independent interoperability
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  libmodbus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install independent Modbus library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libmodbus-dev pkg-config
+      - name: Execute TCP and PTY RTU interoperability
+        run: bash tests/run_interop.sh "$RUNNER_TEMP/embmodbus-interop"
+      - name: Retain evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: interop
+          path: ${{ runner.temp }}/embmodbus-interop
+          if-no-files-found: warn
+          retention-days: 14

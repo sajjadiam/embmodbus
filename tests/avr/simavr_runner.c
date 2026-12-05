@@ -41,6 +41,7 @@ int main(int argc, char **argv)
     avr->frequency = 16000000u;
     avr_load_firmware(avr, &firmware);
     bool started = false;
+    uint64_t start_cycle = 0;
     int result = 4;
     while ((uint64_t)avr->cycle < budget) {
         const int state = avr_run(avr);
@@ -50,9 +51,13 @@ int main(int argc, char **argv)
             result = 5;
             break;
         }
-        if (marker == 0x55u) started = true;
+        if (!started && marker == 0x55u) {
+            started = true;
+            start_cycle = (uint64_t)avr->cycle;
+        }
         if (started && marker == 0xa5u) {
             printf("AVR_MAILBOX_PASS cycles=%" PRIu64 "\n", (uint64_t)avr->cycle);
+            printf("AVR_INTERVAL cycles=%" PRIu64 "\n", (uint64_t)avr->cycle - start_cycle);
             result = 0;
             break;
         }
