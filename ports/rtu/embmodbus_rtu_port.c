@@ -240,7 +240,7 @@ embmodbus_status_t embmodbus_port_service(embmodbus_port_t *port, uint32_t now_u
         return embmodbus_rtu_event(&port->server, EMBMODBUS_RTU_RX_FAULT);
     }
     for (size_t i = 0u; i < budget; ++i) {
-        uint16_t token;
+        uint16_t token = EMBMODBUS_PORT_RX_FAULT;
         if (!pop(port, &token)) {
             break;
         }
