@@ -1,0 +1,44 @@
+name: Linked footprint measurement
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  footprint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: avr
+            packages: gcc-avr avr-libc binutils-avr
+          - target: m0plus
+            packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+          - target: m4
+            packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install target tools
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $PACKAGES
+      - name: Measure linked section footprint
+        run: bash tests/run_footprint.sh "${{ matrix.target }}" "$RUNNER_TEMP/embmodbus-footprint"
+      - name: Retain ELF maps and reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: footprint-${{ matrix.target }}
+          path: ${{ runner.temp }}/embmodbus-footprint
+          if-no-files-found: warn
+          retention-days: 14
