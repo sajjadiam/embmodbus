@@ -96,3 +96,26 @@ jobs:
           path: ${{ runner.temp }}/embmodbus-mbap
           if-no-files-found: error
           retention-days: 14
+
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        crc: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Replay seeds and fuzz Server
+        run: bash tests/run_fuzz_server.sh "${{ matrix.crc }}" "$RUNNER_TEMP/embmodbus-server" 200000
+      - name: Preserve corpus, diagnostics and failure inputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fuzz-server-${{ matrix.crc }}
+          path: ${{ runner.temp }}/embmodbus-server
+          if-no-files-found: error
+          retention-days: 14
+

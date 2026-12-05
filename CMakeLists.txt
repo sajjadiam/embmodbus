@@ -176,6 +176,11 @@ if(EMBMODBUS_BUILD_FUZZERS)
         target_link_options(${name} PRIVATE -fsanitize=fuzzer,address,undefined)
     endfunction()
     embmodbus_fuzz_target(fuzz_pdu tests/fuzz/fuzz_pdu.c)
+    if(EMBMODBUS_ENABLE_RTU AND EMBMODBUS_ENABLE_MBAP AND
+       EMBMODBUS_ENABLE_FC03 AND EMBMODBUS_ENABLE_FC04 AND
+       EMBMODBUS_ENABLE_FC06 AND EMBMODBUS_ENABLE_FC16)
+        embmodbus_fuzz_target(fuzz_server tests/fuzz/fuzz_server.c)
+    endif()
     if(EMBMODBUS_ENABLE_RTU)
         embmodbus_fuzz_target(fuzz_crc tests/fuzz/fuzz_crc.c)
         if(EMBMODBUS_ENABLE_FC06)
