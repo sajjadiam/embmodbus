@@ -71,7 +71,13 @@ for config in bit nibble byte rtu mbap; do
         -ffreestanding -c "$out/abi.c" -o "$dir/abi.o"
     "$ar" rcs "$dir/libembmodbus-portable.a" "${objects[@]}"
     # A relocatable link resolves all inter-TU references without board startup.
-    "$cc" "${cpu[@]}" -nostdlib -r "${objects[@]}" -o "$dir/combined.o"
+    if [[ $target == rv32 ]]; then
+        # Picolibc specs inject a final-image linker script; do not use it
+        # for a partial link. Explicitly select the ELF32 RISC-V emulation.
+        "$prefix-ld" -m elf32lriscv -r "${objects[@]}" -o "$dir/combined.o"
+    else
+        "$cc" "${cpu[@]}" -nostdlib -r "${objects[@]}" -o "$dir/combined.o"
+    fi
     readelf -h "$dir/combined.o" > "$dir/elf-header.txt"
     grep -F "$machine" "$dir/elf-header.txt"
     grep -F "$endian endian" "$dir/elf-header.txt"
