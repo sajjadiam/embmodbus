@@ -1,64 +1,234 @@
 # embmodbus
 
-A portable, non-blocking Modbus Client & Server library for embedded systems, written in C11. Development is Server-first.
+Portable, bounded, non-blocking Modbus library for embedded systems, written in C11. Server-first development; Client is planned, not implemented.
 
-## Project status
+## Current status — 2026-12-05
 
-Architecture and Server-first public headers approved. Phase 2 implements and host-tests the three CRC backends and register-function PDU core. Phase 3 implements RTU framing and the portable RTU Server lifecycle, with host tests of ordered timing events and transport backpressure. Phase 4A adds an approved optional portable RTU reference adapter with host tests and adapter-only ARM/RISC-V object builds. Phase 5 adds approved MBAP framing, shared RTU/MBAP server execution and an optional Linux non-blocking TCP reference adapter, tested over real IPv4 loopback sockets. The actual STM32G0 board driver, physical RS485 validation, USB hardware binding, third-party interoperability and Client remain open. No complete protocol conformance or physical-layer validation is claimed. See [Phase 0](docs/phase-0-contract.md), [Phase 1](docs/phase-1-contract.md), [Phase 2 results](docs/phase-2-report.md), [Phase 3 results](docs/phase-3-report.md), [Phase 4A reference port](docs/phase-4-review.md), and [Phase 5 results](docs/phase-5-review.md) ([test log](docs/phase-5-matrix.log)).
+**Ready for board integration and hardware-in-the-loop (HIL) testing of the Server; not a qualified hardware port or released product.**
 
-Phase 6A fixes the RTU adapter reset barrier and adds a regression test with queued old RX and in-flight TX. All 16 host compiler/configuration runs passed. See [Phase 6A review](docs/phase-6a-review.md) and [matrix output summary](docs/phase-6a-matrix.log). Phase 6B validates two RTU instances and two IPv4 loopback TCP connections using one serialized shared register model, including cross-transport reads and writes and independent progress under RTU TX backpressure. See [Phase 6B review](docs/phase-6b-review.md) and [full matrix log](docs/phase-6b-matrix.log). Phase 6C verifies deterministic TCP socket-result fault injection, bounded I/O, TX ownership, assembly deadlines and prevention of internal write replay, with no production hooks. See [Phase 6C review](docs/phase-6c-review.md) and [full matrix log](docs/phase-6c-matrix.log). Phase 6D verifies TCP session recovery with reused context, buffers, descriptor number and transaction ID, including independent progress of another connection. See [Phase 6D review](docs/phase-6d-review.md) and [matrix log](docs/phase-6d-matrix.log). Phase 6E documents the project-specific USB CDC ACM MBAP integration and recovery contract and validates its host-side ownership model against the actual MBAP core. See [USB binding contract](ports/usb/README.md), [Phase 6E review](docs/phase-6e-review.md) and [matrix log](docs/phase-6e-matrix.log). A real USB driver and physical USB validation remain open. Phase 6F closes the scoped host verification of Phase 6, including a Release-build test assertion fix, header checks, the 16-configuration sanitizer matrix and four supplementary configurations. See [final Phase 6 review](docs/phase-6f-review.md), [matrix log](docs/phase-6f-matrix.log) and [supplementary log](docs/phase-6f-extra.log). Phase 7A adds a shared local/CI host matrix, actual socket-linker capability detection and strict Doxygen header documentation tooling. See [Phase 7A review](docs/phase-7a-review.md). Phase 7A is closed: [GitHub Actions Run 1](https://github.com/sajjadiam/embmodbus/actions/runs/47156762871) passed all 20 host cells and the strict Doxygen generation job. Phase 7B establishes production static analysis and measured coverage in a [six-cell CI workflow](https://github.com/sajjadiam/embmodbus/actions/runs/47161840247). Phase 7B is closed within the host analysis scope: [Production Analysis Run 6](https://github.com/sajjadiam/embmodbus/actions/runs/47333888883) passed all six enforced coverage/analyzer gates, and [Host Verification Run 8](https://github.com/sajjadiam/embmodbus/actions/runs/47333888882) passed all 21 jobs. GCC line coverage is at least 96.06%; LLVM raw line coverage is at least 94.62%, or 95.44% after the explicitly documented non-executable switch directive adjustment. Branch coverage exceeds 92.9% in all six configurations. See [Phase 7B review](docs/phase-7b-review.md) for counts, limitations and the gate policy. Phase 7C.1 adds isolated Clang/libFuzzer infrastructure and differential CRC verification. [CRC Fuzzing Run 1](https://github.com/sajjadiam/embmodbus/actions/runs/47335880530) completed 300,000 fuzz executions and 36 initial seed replays across the three backends, with no reported failures. See [Phase 7C.1 review](docs/phase-7c1-review.md). Phase 7C.2 adds a specification-driven PDU validation/execution oracle. [Fuzzing Run 3](https://github.com/sajjadiam/embmodbus/actions/runs/47345652655) verified 800,000 PDU campaign executions and 7,488 seed replays across four feature configurations, with no reported mismatches or sanitizer failures. See [Phase 7C.2 review](docs/phase-7c2-review.md). Phase 7C.3 verifies RTU framing and ordered event sequences with an independent CRC and semantic state oracle, plus public-server FC06 recovery scenarios. [Fuzzing Run 5](https://github.com/sajjadiam/embmodbus/actions/runs/47346964643) completed 600,000 RTU campaign executions and 1,215 seed replays across all three CRC backends without reported failures. See [Phase 7C.3 review](docs/phase-7c3-review.md). Phase 7C.4 verifies MBAP stream assembly, deadline wraparound and public-server session recovery with an independent byte-wise oracle. [Fuzzing Run 7](https://github.com/sajjadiam/embmodbus/actions/runs/47381514472) completed 600,000 MBAP campaign executions and 2,160 seed replays across three configurations without reported failures. See [Phase 7C.4 review](docs/phase-7c4-review.md). Phase 7C.5 verifies interleaved RTU/MBAP server transactions, shared register consistency, transport ownership, failure admission and recovery. [Fuzzing Run 9](https://github.com/sajjadiam/embmodbus/actions/runs/47481096647) completed 600,000 server campaign executions and 5,838 initial seed replays across all three CRC backends without reported failures; all 43 candidate CI jobs passed. See [Phase 7C.5 review](docs/phase-7c5-review.md). The scoped host fuzz campaigns are complete; independent replay of evolved corpora has not been performed. Phase 7D.1 verifies 35 cross-build configurations across seven targets and 63 foreign-architecture test executions on ARM, RV64 and big-endian s390x under QEMU user mode. [Cross Architecture Run 3](https://github.com/sajjadiam/embmodbus/actions/runs/47486082666) and all 43 regression jobs passed. See [Phase 7D.1 review](docs/phase-7d1-review.md). Phase 7D.2 executes the existing applicable portable test suites on an emulated ATmega2560 with 16-bit int, size_t and pointers. [AVR Runtime Run 1](https://github.com/sajjadiam/embmodbus/actions/runs/47497267275) passed 21 functional firmware executions and 30 supervisor controls across five configurations; all 55 candidate CI jobs passed. See [Phase 7D.2 review](docs/phase-7d2-review.md). Phase 7E records linked flash, static RAM, ABI context sizes, compiler stack frames and isolated simulated AVR CRC measurements; Phase 7F verifies independent libmodbus TCP and PTY RTU transactions. All 60 CI jobs passed on the measured commit. See [Phase 7E.1](docs/phase-7e1-review.md) and [Phase 7E–7F review](docs/phase-7ef-review.md). Next milestone: STM32G0 hardware driver and physical RS485 validation. Physical MCU validation remains open. Release readiness is not claimed. Phase 4B hardware validation remains open.
+The portable RTU/MBAP Server, optional RTU reference adapter and Linux TCP adapter have completed the scoped Phase 0–7F software verification. The next milestone is **STM32G0 Transport Integration (Phase 4B hardware gate)**, reusing the existing motor-controller RS485 and USB hardware ports. Do not write another board driver merely to duplicate those ports. Keep this repository portable; implement board-specific integration in the consuming firmware repository.
 
-## Design goals
-
-- Support bare-metal microcontrollers and RTOS-based systems.
-- Keep the protocol core independent of hardware, HAL, operating systems, and networking stacks.
-- Use caller-owned memory and explicit per-instance contexts, without dynamic allocation or mutable global state in the core.
-- Provide bounded, non-blocking runtime operations with predictable RAM and stack usage.
-- Handle transport backpressure, buffer ownership, session recovery, and write side effects explicitly.
-- Keep application-specific register maps, access control, and hardware logic outside the protocol core.
-
-## Planned protocol support
-
-| Transport | Framing |
+| Component | State |
 | --- | --- |
-| RS-485 half-duplex | Modbus RTU |
-| Ethernet / Wi-Fi | Modbus TCP (MBAP) |
-| USB CDC ACM | MBAP over a byte stream, without TCP/IP |
+| RTU, MBAP Server; FC03, FC04, FC06, FC16 | Implemented and software-tested |
+| Bitwise, nibble and byte CRC | Implemented and differential-tested |
+| Portable RTU event/ownership adapter | Implemented and software-tested |
+| Linux TCP adapter | Implemented and independent-client tested |
+| USB CDC ACM MBAP | Binding contract and host model verified; physical binding pending |
+| STM32G0 RS485 Modbus binding | Pending; existing transport bench evidence available |
+| Independent interoperability | libmodbus 3.1.10 TCP loopback and RTU PTY PASS |
+| Physical Modbus traffic, simultaneous USB/RS485, board timing | Not yet tested |
+| Client, server release, license | Open |
 
-The initial hardware validation target is the STM32G0B1CBT6 using RS-485. The library architecture is not restricted to STM32 or RS-485.
+Verified software baseline: [b212520](https://github.com/sajjadiam/embmodbus/commit/b21252040f03f99b2e11231bcd6ff05b7d3acc26). Subsequent documentation-only commit [6bf43a8](https://github.com/sajjadiam/embmodbus/commit/6bf43a8c3c55545bca407a1006b9d1c894110235) also passed **60/60 CI jobs** across eight workflows. See [Actions](https://github.com/sajjadiam/embmodbus/actions) and [Phase 7E–7F measured results](docs/phase-7ef-review.md).
 
-Initial server function codes:
+## Design and supported scope
 
-| Decimal | Hex | Function |
+- C11, 8-bit bytes, caller-owned buffers and contexts; no heap or mutable global state in the core.
+- Bare-metal or RTOS; one serialized owner for each instance, no core/model calls in an ISR.
+- Explicit non-blocking backpressure, buffer ownership and session reset. No busy waits.
+- Hardware, application register map, authorization, safety and long-running operations belong outside the core.
+- Multiple independent Server instances may share a coherent application data model under a serialized owner.
+
+| Transport | Framing | Maximum ADU |
+| --- | --- | ---: |
+| RS485 half-duplex | Modbus RTU | 256 B |
+| Ethernet/Wi-Fi | Modbus TCP (MBAP) | 260 B |
+| USB CDC ACM | Project-specific MBAP byte stream, no TCP/IP | 260 B |
+
+USB MBAP is not standardized Modbus TCP over a network, nor RTU-over-USB. The host needs a compatible byte-stream client. Maximum PDU is 253 B.
+
+| Function | Operation | Supported limit |
 | --- | --- | --- |
-| 3 | `0x03` | Read Holding Registers |
-| 4 | `0x04` | Read Input Registers |
-| 6 | `0x06` | Write Single Register |
-| 16 | `0x10` | Write Multiple Registers |
+| FC03 (0x03) | Read Holding Registers | 125 registers |
+| FC04 (0x04) | Read Input Registers | 125 registers |
+| FC06 (0x06) | Write Single Register | 1 register |
+| FC16 (0x10) | Write Multiple Registers | 123 registers |
 
-Client is part of the planned architecture and will be developed after the Server milestone is validated. No Client API or implementation is available yet.
+No Client API, coils, discrete inputs or other function codes are claimed. Later API or architectural changes require review.
 
-## Planned architecture
+## Build and integrate
 
-- **Shared protocol core:** PDU codecs, common validation and wire helpers.
-- **Server:** request dispatch, data model access and response generation.
-- **Client (future):** request generation, response validation and transaction management; independent role context.
-- **RTU framer:** addressing, CRC, frame boundaries, and timing.
-- **MBAP framer:** header validation, stream parsing, and transaction identifiers.
-- **Transport adapters:** non-blocking I/O, buffer ownership, backpressure, and transport lifecycle.
-- **Data model interface:** application-defined register access, consistent reads, and full write validation before commit.
+### Linux host verification
 
-Server-first public headers and memory, execution and transport contracts are approved for implementation; later API changes require review.
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug \
+  -DEMBMODBUS_BUILD_RTU_PORT=ON \
+  -DEMBMODBUS_BUILD_TCP_PORT=ON \
+  -DEMBMODBUS_SANITIZE=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+bash tests/run_matrix.sh
+```
 
-## Validation plan
+The optional Linux adapter requires Linux sockets. GCC/Clang sanitizer support is required for the above sanitizer configuration. See the CI workflows for exact dependencies.
 
-Host builds with GCC and Clang, unit and integration tests, sanitizers, fuzzing, protocol interoperability checks, and hardware validation on the initial target. Embedded resource usage and timing will be measured rather than assumed.
+### Embedded / Keil / non-CMake integration
+
+Pin a verified commit; import both public headers from `include/` and compile these five production source files:
+
+```text
+src/embmodbus_crc.c
+src/embmodbus_pdu.c
+src/embmodbus_rtu.c
+src/embmodbus_mbap.c
+src/embmodbus_server.c
+```
+
+Include directories: `include/`, `src/`. Select C11 and the target's actual CPU/ABI. When using the optional portable RTU adapter also compile `ports/rtu/embmodbus_rtu_port.c` and add `ports/rtu/` to include paths. Do not compile tests or `ports/posix/` into the MCU firmware. Do not import an unverified board driver from this repository: none is delivered.
+
+Recommended initial dual-transport bring-up definitions (same in every translation unit, including Application):
+
+```text
+EMBMODBUS_CFG_ENABLE_RTU=1
+EMBMODBUS_CFG_ENABLE_MBAP=1
+EMBMODBUS_CFG_ENABLE_TCP=0
+EMBMODBUS_CFG_CRC_MODE=0
+EMBMODBUS_CFG_ENABLE_FC03=1
+EMBMODBUS_CFG_ENABLE_FC04=1
+EMBMODBUS_CFG_ENABLE_FC06=1
+EMBMODBUS_CFG_ENABLE_FC16=1
+EMBMODBUS_CFG_ENABLE_DIAGNOSTICS=1
+```
+
+CRC 0 = bitwise, 1 = nibble, 2 = byte. Keep diagnostics enabled and use the default bitwise backend until measured target performance justifies a change. For separate USB/RTU-only builds disable the unused framer; at least one must remain enabled. TCP requires MBAP. Feature definitions may change context layout; rebuild all sources together. CMake equivalents omit the CFG infix, e.g. `EMBMODBUS_ENABLE_TCP=OFF` and `EMBMODBUS_CRC_MODE=0`. Use `BUILD_TESTING=OFF` for a library-only cross-build.
+
+Allocate a separate RX assembly buffer and TX storage/transport for each instance. Initialize with `embmodbus_init()`, implement model read/write and transport reserve/publish/abort callbacks, and call `embmodbus_feed()` / `embmodbus_service()` from the owner. Retain every unconsumed input suffix using feed.consumed, including on OK/WAIT. For RTU also deliver ordered gap/fault events via `embmodbus_rtu_event()`, or use `embmodbus_port_init()`, `embmodbus_port_rx_event()`, `embmodbus_port_service()` and `embmodbus_port_reset()` with the reference adapter. Follow the Doxygen ownership and reset preconditions in [embmodbus.h](include/embmodbus.h) and [RTU port header](ports/rtu/embmodbus_rtu_port.h).
+
+Reserve TX capacity before invoking a model write. Validate a full register range and permissions before any write side effects; commit the block atomically. No direct motor actuation, flash operation or unbounded callback in the protocol path. A lost response does not imply a failed write; do not automatically replay ambiguous commands.
+
+## STM32G0 integration handoff
+
+Reference consumer: [STM32G0B1 Motor Controller](https://github.com/sajjadiam/stm32g0b1-motor-controller), evidence snapshot [5e414f8](https://github.com/sajjadiam/stm32g0b1-motor-controller/commit/5e414f8c518613c5176e274bee731ae098e552ab), [FW-10 communications evidence](https://github.com/sajjadiam/stm32g0b1-motor-controller/blob/5e414f8c518613c5176e274bee731ae098e552ab/docs/firmware/stages/FW-10-communications.md).
+
+The board uses STM32G0B1CBT6 and THVD1450 with USART5 PB3 TX AF3, PB4 RX AF3, PB5 DE AF8 active-high, tied DE/nRE. Existing RS485 backend is interrupt-driven (not DMA); the bench uses TIM2 at nominal 1 MHz and 64 MHz MCU/peripheral clock. TIM2 is reserved for the panel encoder in the production resource plan; reallocate timing resources explicitly. Inspect current schematic, clocks, silicon revision, ST errata and IRQ ownership before changing initialization. USB uses the existing ST CDC/HAL/PCD port and fixed storage.
+
+### Evidence available from the consumer (not embmodbus HIL)
+
+| Existing transport test | Recorded result and scope |
+| --- | --- |
+| RS485 advanced clean campaign | 11,066/11,066 at 115200 8N1; 1,896,944 total wire bytes; no clean-campaign MCU error/overflow counters |
+| RS485 baud matrix | Host PASS at 9600, 19200, 38400, 57600, 115200; lower four MCU counter reports pending |
+| RS485 fault recovery | Abort, timeout, recovery, overflow, overrun and UART break sequences at 115200; subsequent transactions passed |
+| Hardware Auto DE | Owner-reported logical edges: DE-to-start 13.02 us, last stop start-to-DE-off 9.78 us; 256-byte DE pulse 22.2 ms at 115200 8N1 |
+| USB RX | Owner-reported 32,768 B before and after five reconnects without MCU reset; zero mismatches/extra/faults |
+| USB TX | Fixed-slot implementation and full-duplex bench harness present; physical TX/duplex acceptance report not found in reviewed snapshot |
+
+These are separate transport tests. The RS485 measurements do not prove RTU frame gaps, glitch-free DE, worst-case latency, A/B high-Z or EMC. USB TX may have been tested by the owner, but its HIL log and debugger counters must be attached before claiming a verified TX baseline. Existing motor production runtime remains HOLD. Do not enable communications to actuate the motor based on these results.
+
+### Bring-up sequence (proposed)
+
+- [ ] Import pinned embmodbus into the motor-controller firmware; isolated Keil test targets only, motor disconnected and power stage safely disabled.
+- [ ] Proposed TEST_MODBUS_USB: reuse `usb_port`, bind an MBAP Server and an inert register map; first confirm or repeat USB TX/duplex HIL.
+- [ ] Proposed TEST_MODBUS_RS485: reuse THVD1450/USART5, bind an RTU Server and the same test data model.
+- [ ] Integrate both instances under one owner; independent transport state, shared test register map, bounded scheduling and no starvation.
+- [ ] Measure linked resources, timing and fault recovery on the actual board; retain raw evidence and compare to the gates below.
+- [ ] Only after review, integrate real authorization/safety and application data map. Do not enable motor runtime during communication-only bench tests.
+
+The target names are proposed, not delivered Keil targets. No new standalone HAL driver or DMA migration is required unless measured latency/CPU load demands it. Reuse must satisfy the following contracts.
+
+### RS485 binding: ordered events and physical TX ownership
+
+Read the [STM32G0 binding plan](ports/stm32g0/README.md) and [Phase 4A contract](docs/phase-4-review.md). Existing motor [RS485 Port](https://github.com/sajjadiam/stm32g0b1-motor-controller/tree/5e414f8c518613c5176e274bee731ae098e552ab/firmware/MotorDriver/App/Communications/RS485/Port) and THVD1450 transport are the starting point.
+
+1. Select the Modbus serial profile (start with 19200 8E1 or 8N2); existing 8N1 bench success is not a Modbus serial-line qualification. Recalculate DEAT/DEDT for the selected clock/baud and transceiver requirements.
+2. Generate ordered UART byte, GAP15, GAP35 and RX_FAULT tokens. USART5 lacks receiver timeout; do not use UART IDLE alone, an aggregate byte ring, or main-loop polling silence as proof of RTU framing. A start bit can precede a gap deadline while RXNE arrives afterward. Verify timer/capture or bounded timestamp method and account for clock, character duration and IRQ uncertainty. Use `embmodbus_rtu_timing()` for nominal thresholds; verify actual wire timing against the Serial Line Guide.
+3. Before TX admission, verify no new physical receive/start activity since the associated frame end, not just queue-empty/TC/IDLE. Adapt the existing driver to accept ownership or refuse without waiting or retaining references. Preserve ordered error and overflow recovery; require fresh legal GAP35 after reset.
+4. Keep response immutable until all feeder references are retired, actual last stop bit is transmitted (USART TC), DE/RE turnaround is complete and RX is recoverable. DMA complete alone is not wire complete. If cancelling, keep ownership until safe. Existing transport return codes must be mapped deliberately; do not cast between unrelated status enums.
+
+### USB binding: stream and session ownership
+
+Read the full [USB binding contract](ports/usb/README.md). Existing [USB Port](https://github.com/sajjadiam/stm32g0b1-motor-controller/tree/5e414f8c518613c5176e274bee731ae098e552ab/firmware/MotorDriver/App/Communications/USB_CDC/Port) has a 64-byte packet buffer, 512-byte RX ring and three 260-byte TX slots.
+
+| Core contract | Existing port candidate |
+| --- | --- |
+| Ordered byte input | usb_port_read(), preserve unread staged suffix and generation |
+| TX reserve | usb_port_tx_reserve(), WAIT is no reservation |
+| TX publish | usb_port_tx_publish(), consume reservation on all core return paths |
+| TX abort | usb_port_tx_cancel(), release unpublished reservation |
+| Bounded transport progress | usb_port_service() in owner context, never while a write view is outstanding |
+| Link loss/reset | Fence admission, retire old transfers/slots, drain old callbacks and establish host boundary before core reset |
+
+Validate every status mapping, capacity and view lifetime. USB packets and ZLPs are not MBAP boundaries. Use a distinct 260-byte core RX buffer; borrow TX slot storage only under the port ownership contract. A generation counter alone cannot exclude stale host FIFO bytes or distinguish all delayed completions. Establish a verified host-side fresh-stream boundary in addition to local quiescence. DTR, reconnect, mount or elapsed silence alone is insufficient. Stay fenced if either boundary cannot be proved. No automatic replay of ambiguous writes.
+
+## Hardware test and measurement checklist
+
+Run tests initially with an inert register map, not motor commands. Use an independent RTU client (e.g. libmodbus), and a compatible MBAP serial host client for USB. Keep exact expected response bytes, callback/write counts and before/after model values.
+
+| Test group | What to exercise / observe | Acceptance |
+| --- | --- | --- |
+| Protocol | FC03/04/06/16, address edges, 125/123-register limits, unknown FC, illegal address/value, malformed lengths | Exact response/exception, no invalid side effect, no stale bytes |
+| RTU framing | Valid and bad CRC, wrong unit, broadcast write/no response, min/max ADU, t1.5/t3.5 just below/at/above thresholds, start-before-deadline/end-after, timer wrap | Correct ordered events; reject damaged/ambiguous frames; recover only at fresh valid boundary |
+| RS485 TX timing | Logic analyzer/scope on TX/RX, DE, timer/IRQ marker; first start, last stop, TC, DE setup/hold, long frame, RX turnaround, early competing request | No premature TX, buffer reuse or extra response; DE continuity and timing with measured margins |
+| RS485 electrical | A/B waveform, termination, bias, ground/common-mode, transceiver enable/disable, EMI under target load | Within board/transceiver specs; document conditions and uncertainty |
+| Faults | Parity/framing/noise/overrun, queue overflow, abort, timeout, reset during TX, stale IRQ, optional DMA fault if used | No truncated request execution; no internal replay; safe quiescence and next legal request succeeds |
+| USB framing | All split offsets, coalesced ADUs, 64-byte boundaries, short/ZLP, max ADU, MBAP protocol/length faults and partial assembly timeout | Exact stream reconstruction; fail closed on byte loss or invalid header |
+| USB lifecycle | TX pool full, slow host, disconnect/reset/suspend/resume during partial RX/queued/in-flight TX, delayed ACK, host stale queues and repeated transaction IDs | No stale response or slot release; bounded backpressure; both fences before reset/reopen |
+| Concurrent instances | USB and RTU traffic sharing map; stall/recover one while other is active; mixed reads/writes | Coherent model, isolated sessions, no starvation, no duplicate write |
+| Endurance | Min/max/mixed frames, varied baud and request pacing, loaded owner/IRQ paths | Zero unexplained mismatch, drop, timeout, CRC/error/overflow or unexpected write in clean run; log induced errors separately |
+
+Suggested starting endurance campaign: 10,000 mixed transactions per active transport, then simultaneous traffic. This is a proposed engineering test count, not a normative compliance threshold. Test fastest intended configuration and minimum legal serial gaps; a zero host-side sleep is not proof of a minimum wire gap.
+
+Record the following actual board measurements:
+
+| Metric | Measurement method / evidence |
+| --- | --- |
+| Flash | Keil clean rebuild, MAP/AXF: Code + RO + initialized RW image; compare same target/config with and without library |
+| RAM | RW + ZI, actual context sizes, rings/slots, RX staging, alignment, register map, driver/stack reservations; no double counting |
+| Stack | Compiler .su/MAP call chains plus stack watermark under nested IRQs and simultaneous traffic; report remaining margin |
+| CRC | Same deterministic inputs (0/8/64/256 B), all three modes, actual target timer/GPIO timing; check reference CRC; record overhead and clock |
+| ISR and critical sections | GPIO strobes or available timer capture; measure RX/TX/timer/USB IRQ duration, interrupt-mask duration and worst observed service delay |
+| RTU thresholds and DE | Calibrated scope/logic analyzer, actual baud and clock, start/stop timestamps, TX admission, DEAT/DEDT, physical turnaround; report guard margins |
+| Latency and throughput | Request end to response start/end, min/median/p95/p99/max, bytes/s and CPU load for isolated and simultaneous traffic |
+| Queue/slot high-water | Peak RTU event depth, USB RX ring, pending staged bytes, TX slots, WAIT counts and fault counters |
+| Recovery | Time to quiescence and next valid transaction after each fault; verify exact write count and no stale session data |
+
+Cortex-M0+ does not guarantee a DWT cycle counter; use an available timer or external instrument without conflicting with motor resource ownership. Worst observed time is not a proved WCET. Set numerical latency, CPU, stack and queue budgets from actual board scheduling, clock tolerance, application deadlines and measured margins before production acceptance. No fabricated device thresholds.
+
+For each run record board and silicon revision, both repository SHAs, toolchain/version/flags, configuration macros, firmware MAP/AXF, baud/parity/stop bits, clock/IRQ settings, test tool/version/seed/count, raw host logs, MCU diagnostic snapshots, scope traces with sample rate and uncertainty, observed limits and PASS/FAIL with unresolved issues.
+
+## Software evidence and resource baseline
+
+| Verification | Result |
+| --- | --- |
+| Host GCC/Clang, sanitizer matrix, Doxygen | PASS |
+| Static analysis and coverage | GCC line >=96.06%; LLVM raw >=94.62%, adjusted >=95.44%; branch >92.9% in six cells |
+| Initial fuzz campaigns | 2,900,000 executions; 16,737 initial seed replays (not unique) |
+| Cross architecture | 35 builds, seven targets; 63 QEMU Linux functional runs including big-endian s390x |
+| AVR int16 / size_t16 runtime | 21 functional images and 30 supervisor controls PASS under simavr |
+| Linked resources | 33 images; 21 baseline flash/static RAM gates; 27 accounting/gate unit-test invocations PASS |
+| CRC benchmark | 12 images, 3072 timed calls on simulated AVR PASS |
+| Independent client | libmodbus 3.1.10 TCP and RTU PTY PASS; PTY is not a physical UART |
+
+Measured linked Flash payload (bytes, includes synthetic baseline; GCC -Os, section GC, no LTO):
+
+| Configuration | AVR | Cortex-M0+ | Cortex-M4 |
+| --- | ---: | ---: | ---: |
+| baseline | 262 | 2 | 2 |
+| bitwise | 5246 | 3204 | 2952 |
+| nibble | 5314 | 3236 | 2992 |
+| byte | 5750 | 3704 | 3460 |
+| RTU-only bitwise | 3946 | 2580 | 2312 |
+| MBAP-only | 3486 | 2088 | 2160 |
+| dual bitwise + RTU port | 7546 | 4460 | 4140 |
+
+For ARM, dual Core context 108 B, RTU-only Core 100 B, dual RTU adapter 188 B, RTU-only adapter 180 B. The adapter includes its Core. Example RTU-only allocation: 180 + 256 RX + 256 TX + 2*260 event tokens = 1212 B; dual build with the same RTU buffers uses 1220 B for that port alone. USB context, assembly, staging and existing driver storage are additional. Queue size is an example, not a proved minimum. Largest reported individual compiler frame for dual + port: 128 B M0+, 136 B M4, 61 B AVR; not total stack. AVR CRC lookup tables occupy 32/512 B initialized RAM; ARM tables reside in flash. AVR simulated incremental CRC cost ~126/77/23 cycles per byte for bitwise/nibble/byte, not STM32 timing. See [Phase 7E–7F report](docs/phase-7ef-review.md) for all measurements, test commands, raw run links and limits.
+
+Remaining release gates: physical binding/HIL, firmware memory/stack and scheduling validation, evolved fuzz corpus independent replay, release/license decision. No universal protocol conformance, electrical qualification, security certification or product safety claim.
+
+## Engineering reports
+
+- [Phase 0 architecture](docs/phase-0-contract.md), [Phase 1 API](docs/phase-1-contract.md), [Phase 2 CRC/PDU](docs/phase-2-report.md), [Phase 3 RTU](docs/phase-3-report.md), [Phase 4 reference adapter](docs/phase-4-review.md), [Phase 5 MBAP/TCP](docs/phase-5-review.md).
+- Phase 6: [reset barrier](docs/phase-6a-review.md), [mixed transports](docs/phase-6b-review.md), [socket faults](docs/phase-6c-review.md), [session reuse](docs/phase-6d-review.md), [USB model](docs/phase-6e-review.md), [final matrix](docs/phase-6f-review.md).
+- Phase 7: [CI/Doxygen](docs/phase-7a-review.md), [analysis/coverage](docs/phase-7b-review.md), fuzz [CRC](docs/phase-7c1-review.md), [PDU](docs/phase-7c2-review.md), [RTU](docs/phase-7c3-review.md), [MBAP](docs/phase-7c4-review.md), [Server](docs/phase-7c5-review.md), [cross architecture](docs/phase-7d1-review.md), [AVR runtime](docs/phase-7d2-review.md), [Flash](docs/phase-7e1-review.md), [resources/interoperability](docs/phase-7ef-review.md).
 
 ## References
 
-- [Official Modbus specifications](https://www.modbus.org/modbus-specifications): Application Protocol V1.1b3, Serial Line Guide V1.02, and TCP/IP Messaging Guide V1.0b.
-- [STM32G0x1 documentation](https://www.st.com/en/microcontrollers-microprocessors/stm32g0x1/documentation.html): reference manual, device datasheet, and errata.
+- [Official Modbus specifications](https://www.modbus.org/modbus-specifications): Application Protocol V1.1b3, Serial Line Guide V1.02 and TCP/IP Messaging Guide V1.0b.
+- [STM32G0x1 documentation](https://www.st.com/en/microcontrollers-microprocessors/stm32g0x1/documentation.html): RM0444, DS13560 and applicable current errata; check exact silicon.
+- [THVD1450 datasheet](https://www.ti.com/product/THVD1450), [existing THVD1450 driver](https://github.com/sajjadiam/thvd1450-driver).
+- [USB-IF CDC specifications](https://www.usb.org/documents?search=CDC), [libmodbus reference](https://libmodbus.org/reference/), [GCC stack-usage options](https://gcc.gnu.org/onlinedocs/gcc/Developer-Options.html).
 
 ## License
 
-Not yet selected.
+Not yet selected. Do not assume a distribution license.
