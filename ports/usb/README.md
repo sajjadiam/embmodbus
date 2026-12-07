@@ -4,6 +4,10 @@ This document specifies an integration contract, not a delivered USB driver.
 It refines the existing Phase 0/1 transport, memory and session rules without
 changing the public core API or architecture.
 
+## Physical integration status — 2026-12-07
+
+The consuming STM32G0B1 firmware uses its existing TEST_USB target with the pinned MBAP-only core. See the [USB HIL report](../../docs/stm32g0-usb-mbap-hil-2026-12-07.md) for functional, two 10,043-transaction endurance runs, 1,026-transaction pipeline, fault recovery and physical reconnect including WAIT_ACK claim retirement. These are isolated bench results; the production peer-side fresh-stream guarantee, physical suspend/resume and partial-parser disconnect, simultaneous instances and resource/timing qualification remain open. The contract below remains the acceptance baseline, not a claim that every gate passed.
+
 ## Scope and framing
 
 A USB CDC ACM interface transports an ordered MBAP byte stream. This is a

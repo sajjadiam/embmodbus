@@ -2,6 +2,8 @@
 
 The generic RTU reference adapter is implemented and host-tested in `../rtu/`. The consuming firmware has implemented and tested an isolated RTU binding on existing TEST_RS485. See [physical RS485 HIL evidence, 2026-12-07](../../docs/stm32g0-rs485-hil-2026-12-07.md). This repository still contains no STM32 register driver or board firmware; the contract below includes open qualification requirements.
 
+For the same consumer's existing TEST_USB target, see [USB CDC MBAP HIL evidence](../../docs/stm32g0-usb-mbap-hil-2026-12-07.md) and the [USB binding contract](../usb/README.md). Both isolated transports passed their reported functional/endurance campaigns; simultaneous operation and production qualification remain open.
+
 ## Primary evidence
 
 - ST DS13560 Rev 6 (February 2026), USART capability table p. 33; pin assignment and alternate functions tables pp. 50, 54, 58–59: https://www.st.com/resource/en/datasheet/stm32g0b1cb.pdf
