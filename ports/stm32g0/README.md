@@ -1,6 +1,6 @@
-# STM32G0B1 USART5 integration plan (not a board driver)
+# STM32G0B1 USART5 integration contract and HIL status (not a board driver)
 
-The generic RTU reference adapter is implemented and host-tested in `../rtu/`. This file describes the hardware binding still to be implemented/validated. No STM32 register driver or board firmware is claimed.
+The generic RTU reference adapter is implemented and host-tested in `../rtu/`. The consuming firmware has implemented and tested an isolated RTU binding on existing TEST_RS485. See [physical RS485 HIL evidence, 2026-12-07](../../docs/stm32g0-rs485-hil-2026-12-07.md). This repository still contains no STM32 register driver or board firmware; the contract below includes open qualification requirements.
 
 ## Primary evidence
 
@@ -9,7 +9,7 @@ The generic RTU reference adapter is implemented and host-tested in `../rtu/`. T
 - ST documentation index lists ES0548 Rev 4 dated 2026-09-30: https://www.st.com/en/microcontrollers-microprocessors/stm32g0x1/documentation.html. The directly opened errata PDF returned older Rev 3 (October 2022); Rev 4 USART excerpts were indexed. Full Rev 4 inspection and silicon revision matching are still required.
 - Modbus over Serial Line Specification V1.02: https://www.modbus.org/modbus-specifications.
 
-DS13560 states USART5 supports DMA and driver enable but does not support receiver timeout, dedicated Modbus features or auto baud. Candidate LQFP48 pins are PB0/PB1 AF8 (TX/RX), PB3/PB4 AF3 (TX/RX), PB5 AF8 (DE). These are candidate multiplexings, NOT the board pinout. Check ADC/PWM/SPI resource allocation first. USART5's external RS485 transceiver uses separate TX/RX unless the actual circuit says otherwise; RS485 half duplex is not the USART single-wire HDSEL configuration.
+DS13560 states USART5 supports DMA and driver enable but does not support receiver timeout, dedicated Modbus features or auto baud. Candidate LQFP48 pins are PB0/PB1 AF8 (TX/RX), PB3/PB4 AF3 (TX/RX), PB5 AF8 (DE). The actual consumer board uses PB3/PB4 AF3 and PB5 AF8, with THVD1450 and tied DE/nRE. Other listed multiplexings are candidates, not board assignments. Check ADC/PWM/SPI resource allocation first. USART5's external RS485 transceiver uses separate TX/RX unless the actual circuit says otherwise; RS485 half duplex is not the USART single-wire HDSEL configuration.
 
 For 8E1 the configured STM32 word length includes parity: 9-bit word length with even parity; 8N2 uses 8-bit word length, no parity, two stop bits. Actual baud and oscillator tolerances must be accounted for. FIFO/batching must not hide character timing. Start with RX interrupt, not circular DMA with IDLE-only framing; consider DMA for TX once timing is measured.
 
@@ -39,6 +39,6 @@ Hardware DE uses DEAT/DEDT in oversampling sample units; derive configuration fr
 
 ## Board inputs / acceptance gate
 
-Still required: exact RS485 transceiver part number, schematic or pin map (TX, RX, DE, /RE, their coupling and polarity), USART5 clock and baud/parity profiles, available timer/capture routing, IRQ priorities and motor control constraints, toolchain/Cube device package, silicon revision, and real hardware access. A compatible user-supplied existing ring/TX pool may bind to the core directly instead of adopting the reference port.
+Confirmed bench inputs and physical HIL results are recorded in the linked report: THVD1450, USART5 pin map, 64 MHz clock, TIM2 1 MHz, five baud rates with 8E1 and 115200 8N2. Still required for production: timer/capture resource allocation, IRQ priorities and motor-control constraints, final toolchain/Cube device package and silicon revision, calibrated wire/IRQ measurements, actual resource usage and loaded operation. A compatible user-supplied existing ring/TX pool may bind to the core directly instead of adopting the reference port.
 
-Acceptance: real board register initialization and IRQ/DMA source reviewed and cross-built with ST CMSIS/device headers; measure wire timestamps/thresholds, DE relative to first start and last stop, error recovery and long-run communication with independent Modbus client. Check termination, fail-safe biasing, ground reference and transceiver common-mode/EMI separately. Until then Phase 4 hardware binding remains open.
+Acceptance: real board register initialization and IRQ/DMA source reviewed and cross-built with ST CMSIS/device headers; measure wire timestamps/thresholds, DE relative to first start and last stop, error recovery and long-run communication with independent Modbus client. Check termination, fail-safe biasing, ground reference and transceiver common-mode/EMI separately. The isolated functional/endurance and selected fault recovery gates have passed; full Phase 4 hardware qualification remains open, including exact legal gap boundaries and physical DE/RE timing under load.
