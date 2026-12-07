@@ -2,11 +2,11 @@
 
 Portable, bounded, non-blocking Modbus library for embedded systems, written in C11. Server-first development; Client is planned, not implemented.
 
-## Current status — 2026-12-05
+## Current status — 2026-12-07
 
-**Ready for board integration and hardware-in-the-loop (HIL) testing of the Server; not a qualified hardware port or released product.**
+**Portable Server software verified; isolated STM32G0 RS485 Modbus RTU HIL passed functional, endurance and selected recovery tests. Exact timing and production qualification remain open.**
 
-The portable RTU/MBAP Server, optional RTU reference adapter and Linux TCP adapter have completed the scoped Phase 0–7F software verification. The next milestone is **STM32G0 Transport Integration (Phase 4B hardware gate)**, reusing the existing motor-controller RS485 and USB hardware ports. Do not write another board driver merely to duplicate those ports. Keep this repository portable; implement board-specific integration in the consuming firmware repository.
+The portable RTU/MBAP Server, optional RTU reference adapter and Linux TCP adapter have completed the scoped Phase 0–7F software verification. The **STM32G0 Transport Integration (Phase 4B hardware gate)** has partial physical evidence from the existing motor-controller TEST_RS485 target. See the [RS485 HIL report](docs/stm32g0-rs485-hil-2026-12-07.md): 24,156 transactions across six campaigns, zero unexpected host failures or automatic retries. USB/MBAP physical binding and full hardware qualification remain open. Do not write another board driver merely to duplicate those ports. Keep this repository portable; implement board-specific integration in the consuming firmware repository.
 
 | Component | State |
 | --- | --- |
@@ -15,9 +15,9 @@ The portable RTU/MBAP Server, optional RTU reference adapter and Linux TCP adapt
 | Portable RTU event/ownership adapter | Implemented and software-tested |
 | Linux TCP adapter | Implemented and independent-client tested |
 | USB CDC ACM MBAP | Binding contract and host model verified; physical binding pending |
-| STM32G0 RS485 Modbus binding | Pending; existing transport bench evidence available |
+| STM32G0 RS485 Modbus binding | Isolated TEST_RS485 HIL PASS: 8E1 at five rates, 8N2 at 115200, selected fault recovery and exploratory gaps |
 | Independent interoperability | libmodbus 3.1.10 TCP loopback and RTU PTY PASS |
-| Physical Modbus traffic, simultaneous USB/RS485, board timing | Not yet tested |
+| Physical Modbus traffic, simultaneous USB/RS485, board timing | Physical RTU traffic PASS; simultaneous transports and exact timing gates OPEN |
 | Client, server release, license | Open |
 
 Verified software baseline: [b212520](https://github.com/sajjadiam/embmodbus/commit/b21252040f03f99b2e11231bcd6ff05b7d3acc26). Subsequent documentation-only commit [6bf43a8](https://github.com/sajjadiam/embmodbus/commit/6bf43a8c3c55545bca407a1006b9d1c894110235) also passed **60/60 CI jobs** across eight workflows. See [Actions](https://github.com/sajjadiam/embmodbus/actions) and [Phase 7E–7F measured results](docs/phase-7ef-review.md).
@@ -103,11 +103,13 @@ Reference consumer: [STM32G0B1 Motor Controller](https://github.com/sajjadiam/st
 
 The board uses STM32G0B1CBT6 and THVD1450 with USART5 PB3 TX AF3, PB4 RX AF3, PB5 DE AF8 active-high, tied DE/nRE. Existing RS485 backend is interrupt-driven (not DMA); the bench uses TIM2 at nominal 1 MHz and 64 MHz MCU/peripheral clock. TIM2 is reserved for the panel encoder in the production resource plan; reallocate timing resources explicitly. Inspect current schematic, clocks, silicon revision, ST errata and IRQ ownership before changing initialization. USB uses the existing ST CDC/HAL/PCD port and fixed storage.
 
-### Evidence available from the consumer (not embmodbus HIL)
+### Historical transport evidence (separate from embmodbus RTU HIL)
+
+Current physical RTU evidence: [2026-12-07 TEST_RS485 report](docs/stm32g0-rs485-hil-2026-12-07.md). Historical raw transport data below are not counted as Modbus transactions.
 
 | Existing transport test | Recorded result and scope |
 | --- | --- |
-| RS485 advanced clean campaign | 11,066/11,066 at 115200 8N1; 1,896,944 total wire bytes; no clean-campaign MCU error/overflow counters |
+| RS485 advanced clean campaign | 11,066/11,066 at 115200 8N1; 1,896,944 total wire bytes; matching MCU byte/transaction counters and zero reported UART/ring/transport faults in the advanced campaign (later FW-10 evidence) |
 | RS485 baud matrix | Host PASS at 9600, 19200, 38400, 57600, 115200; lower four MCU counter reports pending |
 | RS485 fault recovery | Abort, timeout, recovery, overflow, overrun and UART break sequences at 115200; subsequent transactions passed |
 | Hardware Auto DE | Owner-reported logical edges: DE-to-start 13.02 us, last stop start-to-DE-off 9.78 us; 256-byte DE pulse 22.2 ms at 115200 8N1 |
@@ -118,16 +120,18 @@ These are separate transport tests. The RS485 measurements do not prove RTU fram
 
 ### Bring-up sequence (proposed)
 
-- [ ] Import pinned embmodbus into the motor-controller firmware; isolated Keil test targets only, motor disconnected and power stage safely disabled.
+- [x] Import pinned embmodbus into the motor-controller firmware; isolated inert TEST_RS485 bench.
 - [ ] Proposed TEST_MODBUS_USB: reuse `usb_port`, bind an MBAP Server and an inert register map; first confirm or repeat USB TX/duplex HIL.
-- [ ] Proposed TEST_MODBUS_RS485: reuse THVD1450/USART5, bind an RTU Server and the same test data model.
+- [x] Reuse existing TEST_RS485 (no new target): THVD1450/USART5 RTU Server, inert register model; functional/endurance and selected recovery HIL PASS.
 - [ ] Integrate both instances under one owner; independent transport state, shared test register map, bounded scheduling and no starvation.
 - [ ] Measure linked resources, timing and fault recovery on the actual board; retain raw evidence and compare to the gates below.
 - [ ] Only after review, integrate real authorization/safety and application data map. Do not enable motor runtime during communication-only bench tests.
 
-The target names are proposed, not delivered Keil targets. No new standalone HAL driver or DMA migration is required unless measured latency/CPU load demands it. Reuse must satisfy the following contracts.
+TEST_MODBUS_USB is a proposed name only; the verified RTU bench uses existing TEST_RS485. No new standalone HAL driver or DMA migration is required unless measured latency/CPU load demands it. Reuse must satisfy the following contracts.
 
 ### RS485 binding: ordered events and physical TX ownership
+
+The consumer implementation and measured evidence are linked in the [HIL report](docs/stm32g0-rs485-hil-2026-12-07.md). The following requirements remain acceptance criteria, not claims that all gates have passed.
 
 Read the [STM32G0 binding plan](ports/stm32g0/README.md) and [Phase 4A contract](docs/phase-4-review.md). Existing motor [RS485 Port](https://github.com/sajjadiam/stm32g0b1-motor-controller/tree/5e414f8c518613c5176e274bee731ae098e552ab/firmware/MotorDriver/App/Communications/RS485/Port) and THVD1450 transport are the starting point.
 
